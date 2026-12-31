@@ -42,7 +42,21 @@ class _RainWaterAppState extends State<RainWaterApp> {
                   ? AuthScreen(auth: _auth)
                   : Scaffold(
                       appBar: AppBar(
-                        title: const Text('FamilyGrid'),
+                        title: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.asset(
+                                '../mobile/assets/images/familygrid-logo.png',
+                                width: 32,
+                                height: 32,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Text('FamilyGrid'),
+                          ],
+                        ),
                         actions: [
                           IconButton(
                             tooltip: 'Logout',

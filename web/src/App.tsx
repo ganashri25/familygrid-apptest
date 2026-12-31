@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -547,7 +548,10 @@ export default function App() {
       <View style={[styles.shell, !isDesktop && { flexDirection: 'column' }]}>
         {isDesktop && (
           <View style={styles.sidebar}>
-            <Text style={styles.brand}>FamilyGrid</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Image source={{ uri: '/familygrid-logo.png' }} style={{ width: 34, height: 34, borderRadius: 8 }} />
+              <Text style={styles.brand}>FamilyGrid</Text>
+            </View>
             <Text style={styles.userEmail}>{user.fullName}</Text>
             <View style={styles.navStack}>
               {TABS.map((t) => (
@@ -569,7 +573,10 @@ export default function App() {
         <View style={styles.main}>
           {!isDesktop && (
             <View style={styles.mobileHeader}>
-              <Text style={styles.brand}>FamilyGrid</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Image source={{ uri: '/familygrid-logo.png' }} style={{ width: 30, height: 30, borderRadius: 6 }} />
+                <Text style={styles.brand}>FamilyGrid</Text>
+              </View>
               <Pressable style={styles.logoutBtn} onPress={handleLogout}>
                 <Text style={styles.logoutText}>Logout</Text>
               </Pressable>

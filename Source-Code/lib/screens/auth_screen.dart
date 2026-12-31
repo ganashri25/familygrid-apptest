@@ -140,7 +140,19 @@ class _AuthScreenState extends State<AuthScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('FamilyGrid', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.deepNavy)),
+                    Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          '../mobile/assets/images/familygrid-logo.png',
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text('FamilyGrid', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.deepNavy)),
                     const SizedBox(height: 4),
                     Text(
                       _mode == 'login' ? 'Sign in to your account' : _mode == 'signup' ? 'Create your account' : 'Reset password',

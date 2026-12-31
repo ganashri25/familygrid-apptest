@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View, Image } from 'react-native';
 import { authApi, AuthUser } from './api';
 import { colors, fonts, radius, spacing } from './theme';
 
@@ -89,6 +89,7 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.card}>
+        <Image source={{ uri: '/familygrid-logo.png' }} style={styles.logo} />
         <Text style={styles.brand}>FamilyGrid</Text>
         <Text style={styles.subtitle}>
           {mode === 'login' ? 'Sign in to your account' : mode === 'signup' ? 'Create your account' : 'Reset your password'}
@@ -238,6 +239,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, minHeight: '100vh' as unknown as number, backgroundColor: colors.deepNavy, justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
   card: { width: '100%', maxWidth: 420, backgroundColor: colors.cream, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   brand: { fontFamily: fonts.family, fontSize: 28, fontWeight: fonts.semiBold, color: colors.deepNavy },
+  logo: { width: 56, height: 56, borderRadius: 12, alignSelf: 'center' },
   subtitle: { fontFamily: fonts.family, fontSize: 14, fontWeight: fonts.medium, color: colors.mutedText, marginTop: -8 },
   input: { fontFamily: fonts.family, fontWeight: fonts.regular, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.deepNavy, borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: 15, color: colors.deepNavy },
   passwordRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.deepNavy, borderRadius: radius.sm },

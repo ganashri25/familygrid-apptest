@@ -167,14 +167,23 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
               placeholder="Reset token"
               placeholderTextColor={colors.mutedText}
             />
-            <TextInput
-              style={styles.input}
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="New password (min 8 characters)"
-              secureTextEntry
-              placeholderTextColor={colors.mutedText}
-            />
+            <View style={styles.passwordRow}>
+              <TextInput
+                style={styles.passwordInput}
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="New password (min 8 characters)"
+                secureTextEntry={!showPassword}
+                placeholderTextColor={colors.mutedText}
+              />
+              <Pressable
+                style={styles.eyeButton}
+                accessibilityLabel={showPassword ? 'Hide new password' : 'Show new password'}
+                onPress={() => setShowPassword((prev) => !prev)}
+              >
+                <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁'}</Text>
+              </Pressable>
+            </View>
           </>
         )}
 

@@ -180,8 +180,15 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: _newPasswordController,
-                        obscureText: true,
-                        decoration: const InputDecoration(labelText: 'New Password'),
+                        obscureText: !_showPassword,
+                        decoration: InputDecoration(
+                          labelText: 'New Password (min 8 chars)',
+                          suffixIcon: IconButton(
+                            tooltip: _showPassword ? 'Hide new password' : 'Show new password',
+                            icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                            onPressed: () => setState(() => _showPassword = !_showPassword),
+                          ),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 16),

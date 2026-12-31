@@ -65,20 +65,57 @@ export interface Note {
   body: string;
 }
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function friendlyErrorMessage(status: number, serverMessage?: string): string {
+  if (serverMessage && !/exception|sql|stack|hikari|jdbc/i.test(serverMessage)) {
+    return serverMessage;
+  }
+  switch (status) {
+    case 400:
+      return 'Please check your input and try again.';
+    case 401:
+      return 'Your session has expired. Please sign in again.';
+    case 403:
+      return 'You do not have permission to perform this action.';
+    case 404:
+      return 'The requested item could not be found.';
+    case 409:
+      return 'This record already exists.';
+    case 500:
+    case 502:
+    case 503:
+      return 'Something went wrong on our server. Please try again in a moment.';
+    default:
+      return 'Unable to complete your request. Please try again.';
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('familygrid_jwt');
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers ?? {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError('Unable to reach the server. Please check your connection and try again.', 0);
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message || `Request failed (${res.status})`);
+    throw new ApiError(friendlyErrorMessage(res.status, data.message), res.status);
   }
   return data as T;
 }

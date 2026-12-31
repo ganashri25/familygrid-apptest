@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: familygrid-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: familygrid
+      POSTGRES_USER: familygrid
+      POSTGRES_PASSWORD: familygrid_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - familygrid_pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  familygrid_pgdata:

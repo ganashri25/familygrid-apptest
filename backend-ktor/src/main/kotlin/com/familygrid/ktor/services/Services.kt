@@ -32,6 +32,7 @@ class FamilyGridService(
 
     fun listBrands() = brands.findAll()
     fun createBrand(req: CreateBrandRequest) = brands.create(req)
+    fun updateBrand(id: UUID, req: UpdateBrandRequest) = brands.update(id, req) ?: throw NotFoundException("Brand not found: $id")
     fun deleteBrand(id: UUID) { if (!brands.delete(id)) throw NotFoundException("Brand not found: $id") }
 
     fun listSizes() = sizes.findAll()

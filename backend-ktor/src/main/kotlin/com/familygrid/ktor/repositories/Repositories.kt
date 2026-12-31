@@ -131,6 +131,17 @@ class BrandRepository {
         BrandDto(id.toString(), req.name.trim(), req.websiteUrl, req.category)
     }
 
+    fun update(id: UUID, req: UpdateBrandRequest): BrandDto? = transaction {
+        BrandsTable.selectAll().where { BrandsTable.id eq id }.singleOrNull() ?: return@transaction null
+        BrandsTable.update({ BrandsTable.id eq id }) {
+            it[name] = req.name.trim()
+            it[websiteUrl] = req.websiteUrl?.trim()?.ifEmpty { null }
+            it[category] = req.category?.trim()?.ifEmpty { null }
+            it[updatedAt] = Instant.now()
+        }
+        BrandDto(id.toString(), req.name.trim(), req.websiteUrl?.trim()?.ifEmpty { null }, req.category?.trim()?.ifEmpty { null })
+    }
+
     fun delete(id: UUID): Boolean = transaction { BrandsTable.deleteWhere { BrandsTable.id eq id } > 0 }
 }
 

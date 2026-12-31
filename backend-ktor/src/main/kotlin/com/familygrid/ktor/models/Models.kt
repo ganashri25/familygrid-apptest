@@ -38,6 +38,8 @@ data class MeasurementDto(val id: String, val familyMemberId: String, val catego
 @Serializable
 data class CreateBrandRequest(val name: String, val websiteUrl: String? = null, val category: String? = null)
 @Serializable
+data class UpdateBrandRequest(val name: String, val websiteUrl: String? = null, val category: String? = null)
+@Serializable
 data class BrandDto(val id: String, val name: String, val websiteUrl: String? = null, val category: String? = null)
 
 @Serializable

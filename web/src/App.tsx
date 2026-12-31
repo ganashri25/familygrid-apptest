@@ -57,6 +57,11 @@ export default function App() {
   const [sizeLabel, setSizeLabel] = useState('');
   const [sizeFit, setSizeFit] = useState('just_right');
   const [editingSizeId, setEditingSizeId] = useState<string | null>(null);
+  const [brandName, setBrandName] = useState('');
+  const [brandCategory, setBrandCategory] = useState('');
+  const [brandWebsite, setBrandWebsite] = useState('');
+  const [brandSearch, setBrandSearch] = useState('');
+  const [editingBrandId, setEditingBrandId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
 
@@ -285,6 +290,52 @@ export default function App() {
     }
   };
 
+  const handleSaveBrand = async () => {
+    if (!brandName.trim()) {
+      setBanner({ text: 'Brand name is required.', isError: true });
+      return;
+    }
+    try {
+      const payload = {
+        name: brandName.trim(),
+        category: brandCategory.trim() || undefined,
+        websiteUrl: brandWebsite.trim() || undefined,
+      };
+      if (editingBrandId) {
+        const updated = await fgApi.updateBrand(editingBrandId, payload);
+        setBrands((prev) => prev.map((b) => (b.id === editingBrandId ? updated : b)));
+        setEditingBrandId(null);
+        setBanner({ text: 'Brand updated.', isError: false });
+      } else {
+        const created = await fgApi.createBrand(payload);
+        setBrands((prev) => [...prev, created]);
+        setBanner({ text: 'Brand added.', isError: false });
+      }
+      setBrandName('');
+      setBrandCategory('');
+      setBrandWebsite('');
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to save brand.', isError: true });
+    }
+  };
+
+  const handleDeleteBrand = async (b: Brand) => {
+    if (!window.confirm(`Permanently delete brand "${b.name}"?`)) return;
+    try {
+      await fgApi.deleteBrand(b.id);
+      setBrands((prev) => prev.filter((item) => item.id !== b.id));
+      if (editingBrandId === b.id) {
+        setEditingBrandId(null);
+        setBrandName('');
+        setBrandCategory('');
+        setBrandWebsite('');
+      }
+      setBanner({ text: `Brand "${b.name}" deleted.`, isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete brand.', isError: true });
+    }
+  };
+
   const handleAddNote = async () => {
     if (!user || !noteTitle.trim() || !noteBody.trim()) return;
     try {
@@ -510,20 +561,78 @@ export default function App() {
               </View>
             )}
 
-            {activeTab === 'brands' && (
-              <View style={styles.stack}>
-                {brands.length === 0 ? (
-                  <Text style={styles.emptyText}>No brands saved in PostgreSQL yet.</Text>
-                ) : (
-                  brands.map((b) => (
-                    <View key={b.id} style={styles.listCard}>
-                      <Text style={styles.itemTitle}>{b.name}</Text>
-                      <Text style={styles.itemSub}>{b.category ?? 'General'}</Text>
+            {activeTab === 'brands' && (() => {
+              const query = brandSearch.trim().toLowerCase();
+              const filteredBrands = query
+                ? brands.filter((b) => b.name.toLowerCase().includes(query) || (b.category ?? '').toLowerCase().includes(query))
+                : brands;
+              return (
+                <View style={styles.stack}>
+                  <View style={styles.card}>
+                    <Text style={styles.cardTitle}>{editingBrandId ? 'Edit Brand' : 'Add Brand'}</Text>
+                    <TextInput style={styles.input} value={brandName} onChangeText={setBrandName} placeholder="Brand name *" placeholderTextColor={colors.mutedText} />
+                    <TextInput style={styles.input} value={brandCategory} onChangeText={setBrandCategory} placeholder="Category (e.g. clothing, footwear)" placeholderTextColor={colors.mutedText} />
+                    <TextInput style={styles.input} value={brandWebsite} onChangeText={setBrandWebsite} placeholder="Website URL (optional)" placeholderTextColor={colors.mutedText} />
+                    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                      <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSaveBrand}>
+                        <Text style={styles.primaryBtnText}>{editingBrandId ? 'Update Brand' : 'Save Brand'}</Text>
+                      </Pressable>
+                      {editingBrandId && (
+                        <Pressable
+                          style={styles.secondaryBtn}
+                          onPress={() => {
+                            setEditingBrandId(null);
+                            setBrandName('');
+                            setBrandCategory('');
+                            setBrandWebsite('');
+                          }}
+                        >
+                          <Text style={styles.secondaryBtnText}>Cancel</Text>
+                        </Pressable>
+                      )}
                     </View>
-                  ))
-                )}
-              </View>
-            )}
+                  </View>
+
+                  <TextInput
+                    style={styles.input}
+                    value={brandSearch}
+                    onChangeText={setBrandSearch}
+                    placeholder="Search brands by name or category..."
+                    placeholderTextColor={colors.mutedText}
+                  />
+
+                  {filteredBrands.length === 0 ? (
+                    <Text style={styles.emptyText}>{query ? 'No brands match your search.' : 'No brands saved in PostgreSQL yet.'}</Text>
+                  ) : (
+                    filteredBrands.map((b) => (
+                      <View key={b.id} style={styles.listCard}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.itemTitle}>{b.name}</Text>
+                          <Text style={styles.itemSub}>
+                            {b.category ?? 'General'}{b.websiteUrl ? ` · ${b.websiteUrl}` : ''}
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+                          <Pressable
+                            onPress={() => {
+                              setEditingBrandId(b.id);
+                              setBrandName(b.name);
+                              setBrandCategory(b.category ?? '');
+                              setBrandWebsite(b.websiteUrl ?? '');
+                            }}
+                          >
+                            <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Edit</Text>
+                          </Pressable>
+                          <Pressable onPress={() => handleDeleteBrand(b)}>
+                            <Text style={styles.deleteText}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))
+                  )}
+                </View>
+              );
+            })()}
 
             {activeTab === 'members' && (
               <View style={styles.stack}>

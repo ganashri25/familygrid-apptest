@@ -42,6 +42,7 @@ class FamilyGridService(
 
     fun listPurchases() = purchases.findAll()
     fun createPurchase(req: CreatePurchaseRequest) = purchases.create(req)
+    fun updatePurchase(id: UUID, req: UpdatePurchaseRequest) = purchases.update(id, req) ?: throw NotFoundException("Purchase not found: $id")
     fun deletePurchase(id: UUID) { if (!purchases.delete(id)) throw NotFoundException("Purchase not found: $id") }
 
     fun listNotes() = notes.findAll()

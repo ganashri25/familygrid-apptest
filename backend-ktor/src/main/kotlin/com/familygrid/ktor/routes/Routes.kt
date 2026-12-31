@@ -53,6 +53,7 @@ fun Route.familyGridRoutes(service: FamilyGridService = FamilyGridService()) {
         route("/purchases") {
             get { call.respond(service.listPurchases()) }
             post { call.respond(HttpStatusCode.Created, service.createPurchase(call.receive())) }
+            put("/{id}") { call.respond(service.updatePurchase(parseUuid(call.parameters["id"]), call.receive())) }
             delete("/{id}") { service.deletePurchase(parseUuid(call.parameters["id"])); call.respond(HttpStatusCode.NoContent) }
         }
 

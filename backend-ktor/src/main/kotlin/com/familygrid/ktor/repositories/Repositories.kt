@@ -204,6 +204,22 @@ class PurchaseRepository {
         PurchaseDto(id.toString(), req.familyMemberId, req.brandId, req.sizeId, req.itemName.trim(), req.price, req.currency.uppercase(), req.storeName, date.toString())
     }
 
+    fun update(id: UUID, req: UpdatePurchaseRequest): PurchaseDto? = transaction {
+        val existing = PurchasesTable.selectAll().where { PurchasesTable.id eq id }.singleOrNull() ?: return@transaction null
+        val date = req.purchasedAt?.let(LocalDate::parse) ?: existing[PurchasesTable.purchasedAt]
+        PurchasesTable.update({ PurchasesTable.id eq id }) {
+            it[brandId] = req.brandId?.let(UUID::fromString)
+            it[sizeId] = req.sizeId?.let(UUID::fromString)
+            it[itemName] = req.itemName.trim()
+            it[price] = BigDecimal.valueOf(req.price)
+            it[currency] = req.currency.uppercase()
+            it[storeName] = req.storeName?.trim()?.ifEmpty { null }
+            it[purchasedAt] = date
+            it[updatedAt] = Instant.now()
+        }
+        PurchaseDto(id.toString(), existing[PurchasesTable.familyMemberId].toString(), req.brandId, req.sizeId, req.itemName.trim(), req.price, req.currency.uppercase(), req.storeName?.trim()?.ifEmpty { null }, date.toString())
+    }
+
     fun delete(id: UUID): Boolean = transaction { PurchasesTable.deleteWhere { PurchasesTable.id eq id } > 0 }
 }
 

@@ -52,6 +52,8 @@ data class SizeDto(val id: String, val familyMemberId: String, val brandId: Stri
 @Serializable
 data class CreatePurchaseRequest(val familyMemberId: String, val brandId: String? = null, val sizeId: String? = null, val itemName: String, val price: Double, val currency: String = "USD", val storeName: String? = null, val purchasedAt: String? = null)
 @Serializable
+data class UpdatePurchaseRequest(val brandId: String? = null, val sizeId: String? = null, val itemName: String, val price: Double, val currency: String = "USD", val storeName: String? = null, val purchasedAt: String? = null)
+@Serializable
 data class PurchaseDto(val id: String, val familyMemberId: String, val brandId: String? = null, val sizeId: String? = null, val itemName: String, val price: Double, val currency: String, val storeName: String? = null, val purchasedAt: String)
 
 @Serializable

@@ -124,6 +124,29 @@ export const fgApi = {
     request<Size>(`/sizes/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteSize: (id: string) => request<void>(`/sizes/${id}`, { method: 'DELETE' }),
   getPurchases: () => request<Purchase[]>('/purchases'),
+  createPurchase: (payload: {
+    familyMemberId: string;
+    brandId?: string | null;
+    sizeId?: string | null;
+    itemName: string;
+    price: number;
+    currency: string;
+    storeName?: string | null;
+    purchasedAt?: string;
+  }) => request<Purchase>('/purchases', { method: 'POST', body: JSON.stringify(payload) }),
+  updatePurchase: (
+    id: string,
+    payload: {
+      brandId?: string | null;
+      sizeId?: string | null;
+      itemName: string;
+      price: number;
+      currency: string;
+      storeName?: string | null;
+      purchasedAt?: string;
+    }
+  ) => request<Purchase>(`/purchases/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deletePurchase: (id: string) => request<void>(`/purchases/${id}`, { method: 'DELETE' }),
 
   getNotes: () => request<Note[]>('/notes'),
   createNote: (payload: { authorUserId: string; title: string; body: string }) =>

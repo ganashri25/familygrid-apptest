@@ -62,6 +62,15 @@ export default function App() {
   const [brandWebsite, setBrandWebsite] = useState('');
   const [brandSearch, setBrandSearch] = useState('');
   const [editingBrandId, setEditingBrandId] = useState<string | null>(null);
+  const [purchaseMemberId, setPurchaseMemberId] = useState('');
+  const [purchaseBrandId, setPurchaseBrandId] = useState('');
+  const [purchaseSizeId, setPurchaseSizeId] = useState('');
+  const [purchaseItemName, setPurchaseItemName] = useState('');
+  const [purchasePrice, setPurchasePrice] = useState('');
+  const [purchaseCurrency, setPurchaseCurrency] = useState('USD');
+  const [purchaseStore, setPurchaseStore] = useState('');
+  const [purchaseDate, setPurchaseDate] = useState('');
+  const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
 
@@ -333,6 +342,71 @@ export default function App() {
       setBanner({ text: `Brand "${b.name}" deleted.`, isError: false });
     } catch (e) {
       setBanner({ text: e instanceof Error ? e.message : 'Failed to delete brand.', isError: true });
+    }
+  };
+
+  const handleSavePurchase = async () => {
+    const memberId = purchaseMemberId || members[0]?.id || '';
+    const numericPrice = Number(purchasePrice);
+    if (!editingPurchaseId && !memberId) {
+      setBanner({ text: 'Add a family member before recording purchases.', isError: true });
+      return;
+    }
+    if (!purchaseItemName.trim() || !Number.isFinite(numericPrice) || numericPrice < 0) {
+      setBanner({ text: 'Enter a valid product name and non-negative price.', isError: true });
+      return;
+    }
+    const dateValue = purchaseDate.trim() || undefined;
+    if (dateValue && !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+      setBanner({ text: 'Purchase date must use YYYY-MM-DD format.', isError: true });
+      return;
+    }
+    try {
+      const common = {
+        brandId: purchaseBrandId || null,
+        sizeId: purchaseSizeId || null,
+        itemName: purchaseItemName.trim(),
+        price: numericPrice,
+        currency: (purchaseCurrency.trim() || 'USD').toUpperCase().slice(0, 3),
+        storeName: purchaseStore.trim() || null,
+        purchasedAt: dateValue,
+      };
+      if (editingPurchaseId) {
+        const updated = await fgApi.updatePurchase(editingPurchaseId, common);
+        setPurchases((prev) => prev.map((p) => (p.id === editingPurchaseId ? updated : p)));
+        setEditingPurchaseId(null);
+        setBanner({ text: 'Purchase updated.', isError: false });
+      } else {
+        const created = await fgApi.createPurchase({ familyMemberId: memberId, ...common });
+        setPurchases((prev) => [created, ...prev]);
+        setBanner({ text: 'Purchase recorded.', isError: false });
+      }
+      setPurchaseItemName('');
+      setPurchasePrice('');
+      setPurchaseStore('');
+      setPurchaseDate('');
+      setPurchaseBrandId('');
+      setPurchaseSizeId('');
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to save purchase.', isError: true });
+    }
+  };
+
+  const handleDeletePurchase = async (p: Purchase) => {
+    if (!window.confirm(`Delete purchase "${p.itemName}"?`)) return;
+    try {
+      await fgApi.deletePurchase(p.id);
+      setPurchases((prev) => prev.filter((item) => item.id !== p.id));
+      if (editingPurchaseId === p.id) {
+        setEditingPurchaseId(null);
+        setPurchaseItemName('');
+        setPurchasePrice('');
+        setPurchaseStore('');
+        setPurchaseDate('');
+      }
+      setBanner({ text: 'Purchase deleted.', isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete purchase.', isError: true });
     }
   };
 
@@ -763,15 +837,124 @@ export default function App() {
 
             {activeTab === 'purchases' && (
               <View style={styles.stack}>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>{editingPurchaseId ? 'Edit Purchase' : 'Add Purchase'}</Text>
+                  {!editingPurchaseId && members.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      {members.map((m) => {
+                        const selected = (purchaseMemberId || members[0]?.id) === m.id;
+                        return (
+                          <Pressable
+                            key={m.id}
+                            style={[styles.secondaryBtn, !selected && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                            onPress={() => setPurchaseMemberId(m.id)}
+                          >
+                            <Text style={styles.secondaryBtnText}>{m.fullName}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                  <TextInput style={styles.input} value={purchaseItemName} onChangeText={setPurchaseItemName} placeholder="Product / item name *" placeholderTextColor={colors.mutedText} />
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <TextInput style={[styles.input, { flex: 1 }]} value={purchasePrice} onChangeText={setPurchasePrice} placeholder="Price *" keyboardType="numeric" placeholderTextColor={colors.mutedText} />
+                    <TextInput style={[styles.input, { width: 90 }]} value={purchaseCurrency} onChangeText={setPurchaseCurrency} placeholder="USD" placeholderTextColor={colors.mutedText} />
+                  </View>
+                  <TextInput style={styles.input} value={purchaseDate} onChangeText={setPurchaseDate} placeholder="Date (YYYY-MM-DD, optional)" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={purchaseStore} onChangeText={setPurchaseStore} placeholder="Store / notes (optional)" placeholderTextColor={colors.mutedText} />
+                  {brands.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      <Pressable
+                        style={[styles.secondaryBtn, purchaseBrandId !== '' && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => setPurchaseBrandId('')}
+                      >
+                        <Text style={styles.secondaryBtnText}>No Brand</Text>
+                      </Pressable>
+                      {brands.map((b) => (
+                        <Pressable
+                          key={b.id}
+                          style={[styles.secondaryBtn, purchaseBrandId !== b.id && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                          onPress={() => setPurchaseBrandId(b.id)}
+                        >
+                          <Text style={styles.secondaryBtnText}>{b.name}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                  {sizes.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      <Pressable
+                        style={[styles.secondaryBtn, purchaseSizeId !== '' && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => setPurchaseSizeId('')}
+                      >
+                        <Text style={styles.secondaryBtnText}>No Size</Text>
+                      </Pressable>
+                      {sizes.map((s) => (
+                        <Pressable
+                          key={s.id}
+                          style={[styles.secondaryBtn, purchaseSizeId !== s.id && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                          onPress={() => setPurchaseSizeId(s.id)}
+                        >
+                          <Text style={styles.secondaryBtnText}>{s.itemType} ({s.sizeLabel})</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSavePurchase}>
+                      <Text style={styles.primaryBtnText}>{editingPurchaseId ? 'Update Purchase' : 'Save Purchase'}</Text>
+                    </Pressable>
+                    {editingPurchaseId && (
+                      <Pressable
+                        style={styles.secondaryBtn}
+                        onPress={() => {
+                          setEditingPurchaseId(null);
+                          setPurchaseItemName('');
+                          setPurchasePrice('');
+                          setPurchaseStore('');
+                          setPurchaseDate('');
+                        }}
+                      >
+                        <Text style={styles.secondaryBtnText}>Cancel</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+
                 {purchases.length === 0 ? (
                   <Text style={styles.emptyText}>No purchases recorded in PostgreSQL yet.</Text>
                 ) : (
-                  purchases.map((p) => (
-                    <View key={p.id} style={styles.listCard}>
-                      <Text style={styles.itemTitle}>{p.itemName}</Text>
-                      <Text style={styles.itemSub}>{p.currency} {p.price} · {p.purchasedAt}</Text>
-                    </View>
-                  ))
+                  purchases.map((p) => {
+                    const owner = members.find((m) => m.id === p.familyMemberId)?.fullName ?? 'Member';
+                    return (
+                      <View key={p.id} style={styles.listCard}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.itemTitle}>{p.itemName}</Text>
+                          <Text style={styles.itemSub}>
+                            {owner} · {p.currency} {p.price} · {p.purchasedAt}{p.storeName ? ` · ${p.storeName}` : ''}
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+                          <Pressable
+                            onPress={() => {
+                              setEditingPurchaseId(p.id);
+                              setPurchaseMemberId(p.familyMemberId);
+                              setPurchaseItemName(p.itemName);
+                              setPurchasePrice(String(p.price));
+                              setPurchaseCurrency(p.currency);
+                              setPurchaseStore(p.storeName ?? '');
+                              setPurchaseDate(p.purchasedAt);
+                            }}
+                          >
+                            <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Edit</Text>
+                          </Pressable>
+                          <Pressable onPress={() => handleDeletePurchase(p)}>
+                            <Text style={styles.deleteText}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })
                 )}
               </View>
             )}

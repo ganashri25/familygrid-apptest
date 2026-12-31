@@ -36,6 +36,7 @@ class FamilyGridService(
 
     fun listSizes() = sizes.findAll()
     fun createSize(req: CreateSizeRequest) = sizes.create(req)
+    fun updateSize(id: UUID, req: UpdateSizeRequest) = sizes.update(id, req) ?: throw NotFoundException("Size not found: $id")
     fun deleteSize(id: UUID) { if (!sizes.delete(id)) throw NotFoundException("Size not found: $id") }
 
     fun listPurchases() = purchases.findAll()

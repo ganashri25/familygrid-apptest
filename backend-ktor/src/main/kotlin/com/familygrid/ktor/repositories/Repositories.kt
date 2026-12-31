@@ -154,6 +154,18 @@ class SizeRepository {
         SizeDto(id.toString(), req.familyMemberId, req.brandId, req.itemType.trim(), req.sizeLabel.trim(), req.fitFeedback)
     }
 
+    fun update(id: UUID, req: UpdateSizeRequest): SizeDto? = transaction {
+        val existing = SizesTable.selectAll().where { SizesTable.id eq id }.singleOrNull() ?: return@transaction null
+        SizesTable.update({ SizesTable.id eq id }) {
+            it[brandId] = req.brandId?.let(UUID::fromString)
+            it[itemType] = req.itemType.trim()
+            it[sizeLabel] = req.sizeLabel.trim()
+            it[fitFeedback] = req.fitFeedback
+            it[updatedAt] = Instant.now()
+        }
+        SizeDto(id.toString(), existing[SizesTable.familyMemberId].toString(), req.brandId, req.itemType.trim(), req.sizeLabel.trim(), req.fitFeedback)
+    }
+
     fun delete(id: UUID): Boolean = transaction { SizesTable.deleteWhere { SizesTable.id eq id } > 0 }
 }
 

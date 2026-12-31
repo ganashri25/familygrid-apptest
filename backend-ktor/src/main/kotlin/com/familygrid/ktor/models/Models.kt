@@ -43,6 +43,8 @@ data class BrandDto(val id: String, val name: String, val websiteUrl: String? = 
 @Serializable
 data class CreateSizeRequest(val familyMemberId: String, val brandId: String? = null, val itemType: String, val sizeLabel: String, val fitFeedback: String = "just_right")
 @Serializable
+data class UpdateSizeRequest(val brandId: String? = null, val itemType: String, val sizeLabel: String, val fitFeedback: String = "just_right")
+@Serializable
 data class SizeDto(val id: String, val familyMemberId: String, val brandId: String? = null, val itemType: String, val sizeLabel: String, val fitFeedback: String)
 
 @Serializable

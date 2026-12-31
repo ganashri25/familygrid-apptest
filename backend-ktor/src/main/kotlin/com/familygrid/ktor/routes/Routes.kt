@@ -45,6 +45,7 @@ fun Route.familyGridRoutes(service: FamilyGridService = FamilyGridService()) {
         route("/sizes") {
             get { call.respond(service.listSizes()) }
             post { call.respond(HttpStatusCode.Created, service.createSize(call.receive())) }
+            put("/{id}") { call.respond(service.updateSize(parseUuid(call.parameters["id"]), call.receive())) }
             delete("/{id}") { service.deleteSize(parseUuid(call.parameters["id"])); call.respond(HttpStatusCode.NoContent) }
         }
 

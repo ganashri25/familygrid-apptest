@@ -51,6 +51,12 @@ export default function App() {
   const [measureValue, setMeasureValue] = useState('');
   const [measureUnit, setMeasureUnit] = useState('cm');
   const [editingMeasureId, setEditingMeasureId] = useState<string | null>(null);
+  const [sizeMemberId, setSizeMemberId] = useState('');
+  const [sizeBrandId, setSizeBrandId] = useState<string>('');
+  const [sizeItemType, setSizeItemType] = useState('');
+  const [sizeLabel, setSizeLabel] = useState('');
+  const [sizeFit, setSizeFit] = useState('just_right');
+  const [editingSizeId, setEditingSizeId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
 
@@ -221,6 +227,64 @@ export default function App() {
     }
   };
 
+  const handleSaveSize = async () => {
+    const memberId = sizeMemberId || members[0]?.id || '';
+    if (!editingSizeId && !memberId) {
+      setBanner({ text: 'Add a family member before saving sizes.', isError: true });
+      return;
+    }
+    if (!sizeItemType.trim() || !sizeLabel.trim()) {
+      setBanner({ text: 'Enter both item type and size label.', isError: true });
+      return;
+    }
+    try {
+      const brandId = sizeBrandId || null;
+      if (editingSizeId) {
+        const updated = await fgApi.updateSize(editingSizeId, {
+          brandId,
+          itemType: sizeItemType.trim(),
+          sizeLabel: sizeLabel.trim(),
+          fitFeedback: sizeFit,
+        });
+        setSizes((prev) => prev.map((s) => (s.id === editingSizeId ? updated : s)));
+        setEditingSizeId(null);
+        setBanner({ text: 'Size updated.', isError: false });
+      } else {
+        const created = await fgApi.createSize({
+          familyMemberId: memberId,
+          brandId,
+          itemType: sizeItemType.trim(),
+          sizeLabel: sizeLabel.trim(),
+          fitFeedback: sizeFit,
+        });
+        setSizes((prev) => [...prev, created]);
+        setBanner({ text: 'Size added.', isError: false });
+      }
+      setSizeItemType('');
+      setSizeLabel('');
+      setSizeBrandId('');
+      setSizeFit('just_right');
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to save size.', isError: true });
+    }
+  };
+
+  const handleDeleteSize = async (s: Size) => {
+    if (!window.confirm(`Delete size "${s.itemType} (${s.sizeLabel})"?`)) return;
+    try {
+      await fgApi.deleteSize(s.id);
+      setSizes((prev) => prev.filter((item) => item.id !== s.id));
+      if (editingSizeId === s.id) {
+        setEditingSizeId(null);
+        setSizeItemType('');
+        setSizeLabel('');
+      }
+      setBanner({ text: 'Size deleted.', isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete size.', isError: true });
+    }
+  };
+
   const handleAddNote = async () => {
     if (!user || !noteTitle.trim() || !noteBody.trim()) return;
     try {
@@ -348,15 +412,100 @@ export default function App() {
 
             {activeTab === 'sizes' && (
               <View style={styles.stack}>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>{editingSizeId ? 'Edit Brand Size' : 'Add Brand Size'}</Text>
+                  {!editingSizeId && members.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      {members.map((m) => {
+                        const selected = (sizeMemberId || members[0]?.id) === m.id;
+                        return (
+                          <Pressable
+                            key={m.id}
+                            style={[styles.secondaryBtn, !selected && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                            onPress={() => setSizeMemberId(m.id)}
+                          >
+                            <Text style={styles.secondaryBtnText}>{m.fullName}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                  {brands.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      <Pressable
+                        style={[styles.secondaryBtn, sizeBrandId !== '' && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => setSizeBrandId('')}
+                      >
+                        <Text style={styles.secondaryBtnText}>Any Brand</Text>
+                      </Pressable>
+                      {brands.map((b) => (
+                        <Pressable
+                          key={b.id}
+                          style={[styles.secondaryBtn, sizeBrandId !== b.id && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                          onPress={() => setSizeBrandId(b.id)}
+                        >
+                          <Text style={styles.secondaryBtnText}>{b.name}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                  <TextInput style={styles.input} value={sizeItemType} onChangeText={setSizeItemType} placeholder="Item type (e.g. shirt, jeans, shoes) *" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={sizeLabel} onChangeText={setSizeLabel} placeholder="Size label (e.g. M, 32, UK 8) *" placeholderTextColor={colors.mutedText} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                    {['runs_small', 'just_right', 'runs_large'].map((fit) => (
+                      <Pressable
+                        key={fit}
+                        style={[styles.secondaryBtn, sizeFit !== fit && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => setSizeFit(fit)}
+                      >
+                        <Text style={styles.secondaryBtnText}>{fit.replace('_', ' ')}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSaveSize}>
+                      <Text style={styles.primaryBtnText}>{editingSizeId ? 'Update Size' : 'Save Size'}</Text>
+                    </Pressable>
+                    {editingSizeId && (
+                      <Pressable style={styles.secondaryBtn} onPress={() => { setEditingSizeId(null); setSizeItemType(''); setSizeLabel(''); }}>
+                        <Text style={styles.secondaryBtnText}>Cancel</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+
                 {sizes.length === 0 ? (
                   <Text style={styles.emptyText}>No saved sizes in PostgreSQL yet.</Text>
                 ) : (
-                  sizes.map((s) => (
-                    <View key={s.id} style={styles.listCard}>
-                      <Text style={styles.itemTitle}>{s.itemType} · {s.sizeLabel}</Text>
-                      <Text style={styles.itemSub}>{s.fitFeedback}</Text>
-                    </View>
-                  ))
+                  sizes.map((s) => {
+                    const owner = members.find((m) => m.id === s.familyMemberId)?.fullName ?? 'Member';
+                    const brand = brands.find((b) => b.id === s.brandId)?.name ?? 'Any brand';
+                    return (
+                      <View key={s.id} style={styles.listCard}>
+                        <View>
+                          <Text style={styles.itemTitle}>{s.itemType} · {s.sizeLabel}</Text>
+                          <Text style={styles.itemSub}>{owner} · {brand} · {s.fitFeedback.replace('_', ' ')}</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+                          <Pressable
+                            onPress={() => {
+                              setEditingSizeId(s.id);
+                              setSizeMemberId(s.familyMemberId);
+                              setSizeBrandId(s.brandId ?? '');
+                              setSizeItemType(s.itemType);
+                              setSizeLabel(s.sizeLabel);
+                              setSizeFit(s.fitFeedback);
+                            }}
+                          >
+                            <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Edit</Text>
+                          </Pressable>
+                          <Pressable onPress={() => handleDeleteSize(s)}>
+                            <Text style={styles.deleteText}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })
                 )}
               </View>
             )}

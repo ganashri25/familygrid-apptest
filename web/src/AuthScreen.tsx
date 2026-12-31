@@ -53,7 +53,13 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
         localStorage.setItem('familygrid_jwt', res.token);
         onAuthenticated(res.user, res.token, res.message);
       } else if (mode === 'login') {
-        const res = await authApi.login(email, password);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+          throw new Error('Please enter a valid email address.');
+        }
+        if (!password) {
+          throw new Error('Please enter your password.');
+        }
+        const res = await authApi.login(email.trim(), password);
         localStorage.setItem('familygrid_jwt', res.token);
         onAuthenticated(res.user, res.token, res.message);
       } else if (!resetToken) {

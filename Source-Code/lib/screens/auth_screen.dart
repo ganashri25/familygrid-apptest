@@ -42,10 +42,19 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     if (_mode == 'login') {
-      final msg = await widget.auth.login(_emailController.text.trim(), _passwordController.text);
+      final email = _emailController.text.trim();
+      final pass = _passwordController.text;
+      if (!email.contains('@') || pass.isEmpty) {
+        setState(() {
+          _message = 'Enter a valid email address and password.';
+          _isError = true;
+        });
+        return;
+      }
+      final msg = await widget.auth.login(email, pass);
       if (msg == null && mounted) {
         setState(() {
-          _message = widget.auth.error ?? 'Login failed';
+          _message = widget.auth.error ?? 'Invalid email or password.';
           _isError = true;
         });
       }

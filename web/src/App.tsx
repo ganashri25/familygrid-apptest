@@ -32,6 +32,8 @@ export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authRoute, setAuthRoute] = useState<'welcome' | 'login' | 'signup'>('welcome');
   const [activeTab, setActiveTab] = useState<Tab>('home');
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [searchFilter, setSearchFilter] = useState<'all' | 'members' | 'brands' | 'sizes' | 'purchases'>('all');
   const [banner, setBanner] = useState<{ text: string; isError: boolean } | null>(null);
   const [loadingData, setLoadingData] = useState(false);
 
@@ -542,6 +544,85 @@ export default function App() {
                     <Text style={styles.statValue}>{purchases.length}</Text>
                     <Text style={styles.statLabel}>Recent Purchases</Text>
                   </Pressable>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Search & Filter</Text>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <TextInput
+                      style={[styles.input, { flex: 1 }]}
+                      value={globalSearch}
+                      onChangeText={setGlobalSearch}
+                      placeholder="Search members, brands, sizes, purchases..."
+                      placeholderTextColor={colors.mutedText}
+                    />
+                    {(globalSearch !== '' || searchFilter !== 'all') && (
+                      <Pressable
+                        style={styles.secondaryBtn}
+                        onPress={() => {
+                          setGlobalSearch('');
+                          setSearchFilter('all');
+                        }}
+                      >
+                        <Text style={styles.secondaryBtnText}>Clear</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                    {(['all', 'members', 'brands', 'sizes', 'purchases'] as const).map((cat) => (
+                      <Pressable
+                        key={cat}
+                        style={[
+                          styles.secondaryBtn,
+                          searchFilter !== cat && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy },
+                        ]}
+                        onPress={() => setSearchFilter(cat)}
+                      >
+                        <Text style={styles.secondaryBtnText}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {(() => {
+                    const q = globalSearch.trim().toLowerCase();
+                    if (!q && searchFilter === 'all') return null;
+                    const results: { key: string; title: string; subtitle: string; target: Tab }[] = [];
+                    if (searchFilter === 'all' || searchFilter === 'members') {
+                      members
+                        .filter((m) => !q || m.fullName.toLowerCase().includes(q) || m.relationship.toLowerCase().includes(q))
+                        .forEach((m) => results.push({ key: `m-${m.id}`, title: m.fullName, subtitle: `Member · ${m.relationship}`, target: 'members' }));
+                    }
+                    if (searchFilter === 'all' || searchFilter === 'brands') {
+                      brands
+                        .filter((b) => !q || b.name.toLowerCase().includes(q) || (b.category ?? '').toLowerCase().includes(q))
+                        .forEach((b) => results.push({ key: `b-${b.id}`, title: b.name, subtitle: `Brand · ${b.category ?? 'General'}`, target: 'brands' }));
+                    }
+                    if (searchFilter === 'all' || searchFilter === 'sizes') {
+                      sizes
+                        .filter((s) => !q || s.itemType.toLowerCase().includes(q) || s.sizeLabel.toLowerCase().includes(q))
+                        .forEach((s) => results.push({ key: `s-${s.id}`, title: `${s.itemType} · ${s.sizeLabel}`, subtitle: `Size · ${s.fitFeedback.replace('_', ' ')}`, target: 'sizes' }));
+                    }
+                    if (searchFilter === 'all' || searchFilter === 'purchases') {
+                      purchases
+                        .filter((p) => !q || p.itemName.toLowerCase().includes(q) || (p.storeName ?? '').toLowerCase().includes(q))
+                        .forEach((p) => results.push({ key: `p-${p.id}`, title: p.itemName, subtitle: `Purchase · ${p.currency} ${p.price} · ${p.purchasedAt}`, target: 'purchases' }));
+                    }
+                    if (results.length === 0) {
+                      return <Text style={styles.emptyText}>No matching records found in PostgreSQL.</Text>;
+                    }
+                    return (
+                      <View style={{ gap: spacing.xs }}>
+                        {results.map((r) => (
+                          <Pressable key={r.key} style={styles.listCard} onPress={() => setActiveTab(r.target)}>
+                            <View>
+                              <Text style={styles.itemTitle}>{r.title}</Text>
+                              <Text style={styles.itemSub}>{r.subtitle}</Text>
+                            </View>
+                            <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Open →</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    );
+                  })()}
                 </View>
 
                 <View style={styles.card}>

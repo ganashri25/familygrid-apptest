@@ -16,6 +16,7 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -34,7 +35,19 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
     setSuccess(null);
     try {
       if (mode === 'signup') {
-        const res = await authApi.signup(fullName, email, password);
+        if (fullName.trim().length < 2) {
+          throw new Error('Please enter your full name.');
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+          throw new Error('Please enter a valid email address.');
+        }
+        if (password.length < 8) {
+          throw new Error('Password must be at least 8 characters long.');
+        }
+        if (password !== confirmPassword) {
+          throw new Error('Passwords do not match.');
+        }
+        const res = await authApi.signup(fullName.trim(), email.trim(), password);
         localStorage.setItem('familygrid_jwt', res.token);
         onAuthenticated(res.user, res.token, res.message);
       } else if (mode === 'login') {
@@ -103,6 +116,17 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
             value={password}
             onChangeText={setPassword}
             placeholder="Password (min 8 characters)"
+            secureTextEntry
+            placeholderTextColor={colors.mutedText}
+          />
+        )}
+
+        {mode === 'signup' && (
+          <TextInput
+            style={styles.input}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Confirm password"
             secureTextEntry
             placeholderTextColor={colors.mutedText}
           />

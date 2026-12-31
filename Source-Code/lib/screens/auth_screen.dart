@@ -16,6 +16,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _tokenController = TextEditingController();
   final _newPasswordController = TextEditingController();
   String? _message;
@@ -26,6 +27,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _tokenController.dispose();
     _newPasswordController.dispose();
     super.dispose();
@@ -46,11 +48,20 @@ class _AuthScreenState extends State<AuthScreen> {
         });
       }
     } else if (_mode == 'signup') {
-      final msg = await widget.auth.signup(
-        _nameController.text.trim(),
-        _emailController.text.trim(),
-        _passwordController.text,
-      );
+      final name = _nameController.text.trim();
+      final email = _emailController.text.trim();
+      final pass = _passwordController.text;
+      final confirm = _confirmPasswordController.text;
+      if (name.length < 2 || !email.contains('@') || pass.length < 8 || pass != confirm) {
+        setState(() {
+          _message = pass != confirm
+              ? 'Passwords do not match.'
+              : 'Enter a valid name, email, and password (min 8 chars).';
+          _isError = true;
+        });
+        return;
+      }
+      final msg = await widget.auth.signup(name, email, pass);
       if (msg == null && mounted) {
         setState(() {
           _message = widget.auth.error ?? 'Signup failed';
@@ -128,6 +139,14 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _passwordController,
                         obscureText: true,
                         decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+                      ),
+                    ],
+                    if (_mode == 'signup') ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _confirmPasswordController,
+                        obscureText: true,
+                        decoration: const InputDecoration(labelText: 'Confirm Password'),
                       ),
                     ],
                     if (_mode == 'forgot' && _tokenController.text.isNotEmpty) ...[

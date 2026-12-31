@@ -493,6 +493,28 @@ export default function App() {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(
+      'Permanently delete your account and ALL associated family members, measurements, sizes, purchases, and notes? This cannot be undone.'
+    );
+    if (!confirmed) return;
+    try {
+      await authApi.deleteAccount();
+      localStorage.removeItem('familygrid_jwt');
+      setUser(null);
+      setMembers([]);
+      setSizes([]);
+      setBrands([]);
+      setMeasurements([]);
+      setPurchases([]);
+      setNotes([]);
+      setAuthRoute('welcome');
+      setBanner(null);
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete account.', isError: true });
+    }
+  };
+
   if (!user) {
     if (authRoute === 'welcome') {
       return (
@@ -1205,6 +1227,16 @@ export default function App() {
                   <TextInput style={styles.input} value={newAccountPassword} onChangeText={setNewAccountPassword} placeholder="New password (min 8 characters) *" secureTextEntry placeholderTextColor={colors.mutedText} />
                   <Pressable style={styles.primaryBtn} onPress={handleChangePassword}>
                     <Text style={styles.primaryBtnText}>Update Password</Text>
+                  </Pressable>
+                </View>
+
+                <View style={[styles.card, { borderColor: colors.coral }]}>
+                  <Text style={[styles.cardTitle, { color: colors.coral }]}>Delete Account</Text>
+                  <Text style={styles.itemSub}>
+                    Permanently delete your account and all associated family data. This action cannot be undone.
+                  </Text>
+                  <Pressable style={styles.logoutBtn} onPress={handleDeleteAccount}>
+                    <Text style={styles.logoutText}>Delete Account Permanently</Text>
                   </Pressable>
                 </View>
               </View>

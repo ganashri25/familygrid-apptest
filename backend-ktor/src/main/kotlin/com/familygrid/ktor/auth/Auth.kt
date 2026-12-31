@@ -14,6 +14,8 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -292,6 +294,19 @@ fun Route.authRoutes() {
                     }
                 }
                 call.respond(HttpStatusCode.OK, MessageResponse("Password changed successfully."))
+            }
+
+            delete("/me") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val userId = UUID.fromString(principal.payload.subject)
+                val raw = call.request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")?.trim()
+                val deleted = transaction { UsersTable.deleteWhere { UsersTable.id eq userId } > 0 }
+                if (!deleted) {
+                    call.respond(HttpStatusCode.NotFound, ApiError("not_found", "User not found", 404))
+                    return@delete
+                }
+                if (raw != null) JwtConfig.revokedTokens.add(raw)
+                call.respond(HttpStatusCode.OK, MessageResponse("Account and associated data permanently deleted."))
             }
         }
     }

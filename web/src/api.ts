@@ -98,6 +98,7 @@ export const authApi = {
     request<AuthUser>('/auth/me', { method: 'PUT', body: JSON.stringify({ fullName, email }) }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ message: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
+  deleteAccount: () => request<{ message: string }>('/auth/me', { method: 'DELETE' }),
 };
 
 export const fgApi = {

@@ -1,0 +1,169 @@
+import 'package:material_ui/material_ui.dart';
+import '../providers/auth_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/fg_widgets.dart';
+
+class AuthScreen extends StatefulWidget {
+  final AuthState auth;
+  const AuthScreen({super.key, required this.auth});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  String _mode = 'login'; // login | signup | forgot
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _tokenController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  String? _message;
+  bool _isError = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _tokenController.dispose();
+    _newPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _message = null;
+      _isError = false;
+    });
+
+    if (_mode == 'login') {
+      final msg = await widget.auth.login(_emailController.text.trim(), _passwordController.text);
+      if (msg == null && mounted) {
+        setState(() {
+          _message = widget.auth.error ?? 'Login failed';
+          _isError = true;
+        });
+      }
+    } else if (_mode == 'signup') {
+      final msg = await widget.auth.signup(
+        _nameController.text.trim(),
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+      if (msg == null && mounted) {
+        setState(() {
+          _message = widget.auth.error ?? 'Signup failed';
+          _isError = true;
+        });
+      }
+    } else {
+      try {
+        if (_tokenController.text.trim().isEmpty) {
+          final res = await widget.auth.api.forgotPassword(_emailController.text.trim());
+          setState(() {
+            _message = res['message'] as String? ?? 'Check your email for reset instructions.';
+            if (res['resetToken'] is String) _tokenController.text = res['resetToken'] as String;
+          });
+        } else {
+          final res = await widget.auth.api.resetPassword(
+            _tokenController.text.trim(),
+            _newPasswordController.text,
+          );
+          setState(() {
+            _message = res['message'] as String? ?? 'Password updated.';
+            _tokenController.clear();
+            _newPasswordController.clear();
+            _mode = 'login';
+          });
+        }
+      } catch (e) {
+        setState(() {
+          _message = e.toString();
+          _isError = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.deepNavy,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              color: AppTheme.cream,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('FamilyGrid', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.deepNavy)),
+                    const SizedBox(height: 4),
+                    Text(
+                      _mode == 'login' ? 'Sign in to your account' : _mode == 'signup' ? 'Create your account' : 'Reset password',
+                      style: const TextStyle(fontSize: 14, color: AppTheme.teal, fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_message != null) ...[
+                      FgStatusBanner(message: _message!, isError: _isError),
+                      const SizedBox(height: 12),
+                    ],
+                    if (_mode == 'signup') ...[
+                      TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Full Name')),
+                      const SizedBox(height: 12),
+                    ],
+                    TextField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(labelText: 'Email Address'),
+                    ),
+                    if (_mode != 'forgot') ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _passwordController,
+                        obscureText: true,
+                        decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+                      ),
+                    ],
+                    if (_mode == 'forgot' && _tokenController.text.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      TextField(controller: _tokenController, decoration: const InputDecoration(labelText: 'Reset Token')),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _newPasswordController,
+                        obscureText: true,
+                        decoration: const InputDecoration(labelText: 'New Password'),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: widget.auth.loading ? null : _submit,
+                      child: Text(widget.auth.loading ? 'Please wait...' : _mode == 'login' ? 'Login' : _mode == 'signup' ? 'Sign Up' : 'Submit'),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        if (_mode != 'login')
+                          TextButton(onPressed: () => setState(() { _mode = 'login'; _message = null; }), child: const Text('Back to Login')),
+                        if (_mode != 'signup')
+                          TextButton(onPressed: () => setState(() { _mode = 'signup'; _message = null; }), child: const Text('Create Account')),
+                        if (_mode != 'forgot')
+                          TextButton(onPressed: () => setState(() { _mode = 'forgot'; _message = null; }), child: const Text('Forgot Password?')),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

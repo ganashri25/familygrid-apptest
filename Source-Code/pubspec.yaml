@@ -33,6 +33,7 @@ dependencies:
   material_ui: ^1.14.0
   shared_preferences: ^2.5.3
   google_fonts: ^6.2.1
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

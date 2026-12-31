@@ -39,6 +39,12 @@ data class ForgotPasswordRequest(val email: String)
 data class ResetPasswordRequest(val token: String, val newPassword: String)
 
 @Serializable
+data class UpdateProfileRequest(val fullName: String, val email: String)
+
+@Serializable
+data class ChangePasswordRequest(val currentPassword: String, val newPassword: String)
+
+@Serializable
 data class AuthResponse(val token: String, val user: UserDto, val message: String)
 
 @Serializable
@@ -224,6 +230,68 @@ fun Route.authRoutes() {
                         row[UsersTable.createdAt].toString(),
                     ),
                 )
+            }
+
+            put("/me") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val userId = UUID.fromString(principal.payload.subject)
+                val req = call.receive<UpdateProfileRequest>()
+                val email = req.email.trim().lowercase()
+                if (req.fullName.isBlank() || !email.contains("@")) {
+                    call.respond(HttpStatusCode.BadRequest, ApiError("validation_error", "Valid name and email are required", 400))
+                    return@put
+                }
+                val conflict = transaction {
+                    UsersTable.selectAll().where { UsersTable.email eq email }.singleOrNull()
+                        ?.takeIf { it[UsersTable.id] != userId }
+                }
+                if (conflict != null) {
+                    call.respond(HttpStatusCode.Conflict, ApiError("conflict", "Email is already in use", 409))
+                    return@put
+                }
+                val updated = transaction {
+                    UsersTable.update({ UsersTable.id eq userId }) {
+                        it[fullName] = req.fullName.trim()
+                        it[UsersTable.email] = email
+                        it[updatedAt] = Instant.now()
+                    }
+                    UsersTable.selectAll().where { UsersTable.id eq userId }.singleOrNull()
+                } ?: run {
+                    call.respond(HttpStatusCode.NotFound, ApiError("not_found", "User not found", 404))
+                    return@put
+                }
+                call.respond(
+                    UserDto(
+                        updated[UsersTable.id].toString(),
+                        updated[UsersTable.email],
+                        updated[UsersTable.fullName],
+                        updated[UsersTable.isActive],
+                        updated[UsersTable.createdAt].toString(),
+                    ),
+                )
+            }
+
+            post("/change-password") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val userId = UUID.fromString(principal.payload.subject)
+                val req = call.receive<ChangePasswordRequest>()
+                if (req.newPassword.length < 8) {
+                    call.respond(HttpStatusCode.BadRequest, ApiError("validation_error", "New password must be at least 8 characters", 400))
+                    return@post
+                }
+                val row = transaction { UsersTable.selectAll().where { UsersTable.id eq userId }.singleOrNull() }
+                if (row == null || !BCrypt.checkpw(req.currentPassword, row[UsersTable.passwordHash])) {
+                    call.respond(HttpStatusCode.Unauthorized, ApiError("invalid_credentials", "Current password is incorrect", 401))
+                    return@post
+                }
+                val newHash = BCrypt.hashpw(req.newPassword, BCrypt.gensalt(12))
+                transaction {
+                    UsersTable.update({ UsersTable.id eq userId }) {
+                        it[passwordHash] = newHash
+                        it[updatedAt] = Instant.now()
+                    }
+                }
+                call.respond(HttpStatusCode.OK, MessageResponse("Password changed successfully."))
             }
         }
     }

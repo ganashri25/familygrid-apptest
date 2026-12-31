@@ -94,6 +94,10 @@ export const authApi = {
     request<{ message: string }>('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, newPassword }) }),
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
   me: () => request<AuthUser>('/auth/me'),
+  updateProfile: (fullName: string, email: string) =>
+    request<AuthUser>('/auth/me', { method: 'PUT', body: JSON.stringify({ fullName, email }) }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ message: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
 };
 
 export const fgApi = {

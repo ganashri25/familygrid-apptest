@@ -14,7 +14,7 @@ import AuthScreen from './AuthScreen';
 import WelcomeScreen from './WelcomeScreen';
 import { colors, fonts, radius, spacing } from './theme';
 
-type Tab = 'home' | 'members' | 'sizes' | 'brands' | 'measurements' | 'purchases' | 'notes';
+type Tab = 'home' | 'members' | 'sizes' | 'brands' | 'measurements' | 'purchases' | 'notes' | 'profile';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Overview' },
   { key: 'members', label: 'Members' },
@@ -23,6 +23,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'measurements', label: 'Measurements' },
   { key: 'purchases', label: 'Purchases' },
   { key: 'notes', label: 'Notes' },
+  { key: 'profile', label: 'Profile' },
 ];
 
 export default function App() {
@@ -77,6 +78,10 @@ export default function App() {
   const [noteBody, setNoteBody] = useState('');
   const [noteMemberId, setNoteMemberId] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [profileName, setProfileName] = useState('');
+  const [profileEmail, setProfileEmail] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newAccountPassword, setNewAccountPassword] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoadingData(true);
@@ -113,6 +118,8 @@ export default function App() {
       .me()
       .then((u) => {
         setUser(u);
+        setProfileName(u.fullName);
+        setProfileEmail(u.email);
         loadAll();
       })
       .catch(() => localStorage.removeItem('familygrid_jwt'));
@@ -455,6 +462,37 @@ export default function App() {
     }
   };
 
+  const handleUpdateProfile = async () => {
+    if (!profileName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileEmail.trim())) {
+      setBanner({ text: 'Please enter a valid name and email address.', isError: true });
+      return;
+    }
+    try {
+      const updated = await authApi.updateProfile(profileName.trim(), profileEmail.trim());
+      setUser(updated);
+      setProfileName(updated.fullName);
+      setProfileEmail(updated.email);
+      setBanner({ text: 'Profile updated successfully.', isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to update profile.', isError: true });
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || newAccountPassword.length < 8) {
+      setBanner({ text: 'Enter your current password and a new password (min 8 chars).', isError: true });
+      return;
+    }
+    try {
+      const res = await authApi.changePassword(currentPassword, newAccountPassword);
+      setCurrentPassword('');
+      setNewAccountPassword('');
+      setBanner({ text: res.message, isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to change password.', isError: true });
+    }
+  };
+
   if (!user) {
     if (authRoute === 'welcome') {
       return (
@@ -470,6 +508,8 @@ export default function App() {
         onBack={() => setAuthRoute('welcome')}
         onAuthenticated={(u, _token, message) => {
           setUser(u);
+          setProfileName(u.fullName);
+          setProfileEmail(u.email);
           setBanner({ text: message, isError: false });
           loadAll();
         }}
@@ -1146,6 +1186,27 @@ export default function App() {
                     );
                   })
                 )}
+              </View>
+            )}
+            {activeTab === 'profile' && (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Account Information</Text>
+                  <TextInput style={styles.input} value={profileName} onChangeText={setProfileName} placeholder="Full name *" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={profileEmail} onChangeText={setProfileEmail} placeholder="Email address *" autoCapitalize="none" placeholderTextColor={colors.mutedText} />
+                  <Pressable style={styles.primaryBtn} onPress={handleUpdateProfile}>
+                    <Text style={styles.primaryBtnText}>Save Profile</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Change Password</Text>
+                  <TextInput style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password *" secureTextEntry placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={newAccountPassword} onChangeText={setNewAccountPassword} placeholder="New password (min 8 characters) *" secureTextEntry placeholderTextColor={colors.mutedText} />
+                  <Pressable style={styles.primaryBtn} onPress={handleChangePassword}>
+                    <Text style={styles.primaryBtnText}>Update Password</Text>
+                  </Pressable>
+                </View>
               </View>
             )}
           </ScrollView>

@@ -24,6 +24,8 @@ data class UserDto(val id: String, val email: String, val fullName: String, val 
 @Serializable
 data class CreateFamilyMemberRequest(val ownerUserId: String, val fullName: String, val relationship: String, val dateOfBirth: String? = null, val avatarUrl: String? = null)
 @Serializable
+data class UpdateFamilyMemberRequest(val fullName: String, val relationship: String, val dateOfBirth: String? = null, val avatarUrl: String? = null)
+@Serializable
 data class FamilyMemberDto(val id: String, val ownerUserId: String, val fullName: String, val relationship: String, val dateOfBirth: String? = null, val avatarUrl: String? = null)
 
 @Serializable

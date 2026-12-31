@@ -25,6 +25,7 @@ fun Route.familyGridRoutes(service: FamilyGridService = FamilyGridService()) {
         route("/family-members") {
             get { call.respond(service.listMembers()) }
             post { call.respond(HttpStatusCode.Created, service.createMember(call.receive())) }
+            put("/{id}") { call.respond(service.updateMember(parseUuid(call.parameters["id"]), call.receive())) }
             delete("/{id}") { service.deleteMember(parseUuid(call.parameters["id"])); call.respond(HttpStatusCode.NoContent) }
         }
 

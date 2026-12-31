@@ -22,6 +22,7 @@ class FamilyGridService(
 
     fun listMembers() = members.findAll()
     fun createMember(req: CreateFamilyMemberRequest) = members.create(req)
+    fun updateMember(id: UUID, req: UpdateFamilyMemberRequest) = members.update(id, req) ?: throw NotFoundException("Family member not found: $id")
     fun deleteMember(id: UUID) { if (!members.delete(id)) throw NotFoundException("Family member not found: $id") }
 
     fun listMeasurements() = measurements.findAll()

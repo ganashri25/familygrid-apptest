@@ -44,6 +44,7 @@ export default function App() {
 
   const [memberName, setMemberName] = useState('');
   const [memberRelation, setMemberRelation] = useState('');
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
 
@@ -98,16 +99,56 @@ export default function App() {
     setBanner(null);
   };
 
-  const handleAddMember = async () => {
-    if (!user || !memberName.trim() || !memberRelation.trim()) return;
+  const handleSaveMember = async () => {
+    if (!user || !memberName.trim() || !memberRelation.trim()) {
+      setBanner({ text: 'Please enter both name and relationship.', isError: true });
+      return;
+    }
     try {
-      await fgApi.createMember({ ownerUserId: user.id, fullName: memberName.trim(), relationship: memberRelation.trim() });
+      if (editingMemberId) {
+        const updated = await fgApi.updateMember(editingMemberId, {
+          fullName: memberName.trim(),
+          relationship: memberRelation.trim(),
+        });
+        setMembers((prev) => prev.map((m) => (m.id === editingMemberId ? updated : m)));
+        setEditingMemberId(null);
+        setBanner({ text: 'Family member updated.', isError: false });
+      } else {
+        const created = await fgApi.createMember({
+          ownerUserId: user.id,
+          fullName: memberName.trim(),
+          relationship: memberRelation.trim(),
+        });
+        setMembers((prev) => [...prev, created]);
+        setBanner({ text: 'Family member added.', isError: false });
+      }
       setMemberName('');
       setMemberRelation('');
-      setBanner({ text: 'Family member added.', isError: false });
-      await loadAll();
     } catch (e) {
-      setBanner({ text: e instanceof Error ? e.message : 'Failed to add member.', isError: true });
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to save member.', isError: true });
+    }
+  };
+
+  const handleEditMember = (m: FamilyMember) => {
+    setEditingMemberId(m.id);
+    setMemberName(m.fullName);
+    setMemberRelation(m.relationship);
+  };
+
+  const handleDeleteMember = async (m: FamilyMember) => {
+    const confirmed = window.confirm(`Delete family member "${m.fullName}"? This cannot be undone.`);
+    if (!confirmed) return;
+    try {
+      await fgApi.deleteMember(m.id);
+      setMembers((prev) => prev.filter((item) => item.id !== m.id));
+      if (editingMemberId === m.id) {
+        setEditingMemberId(null);
+        setMemberName('');
+        setMemberRelation('');
+      }
+      setBanner({ text: `"${m.fullName}" removed.`, isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete member.', isError: true });
     }
   };
 
@@ -269,24 +310,47 @@ export default function App() {
             {activeTab === 'members' && (
               <View style={styles.stack}>
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Add Family Member</Text>
+                  <Text style={styles.cardTitle}>{editingMemberId ? 'Edit Family Member' : 'Add Family Member'}</Text>
                   <TextInput style={styles.input} value={memberName} onChangeText={setMemberName} placeholder="Full name" placeholderTextColor={colors.mutedText} />
                   <TextInput style={styles.input} value={memberRelation} onChangeText={setMemberRelation} placeholder="Relationship (e.g. Parent, Child)" placeholderTextColor={colors.mutedText} />
-                  <Pressable style={styles.primaryBtn} onPress={handleAddMember}>
-                    <Text style={styles.primaryBtnText}>Save Member</Text>
-                  </Pressable>
-                </View>
-                {members.map((m) => (
-                  <View key={m.id} style={styles.listCard}>
-                    <View>
-                      <Text style={styles.itemTitle}>{m.fullName}</Text>
-                      <Text style={styles.itemSub}>{m.relationship}</Text>
-                    </View>
-                    <Pressable onPress={() => fgApi.deleteMember(m.id).then(loadAll)}>
-                      <Text style={styles.deleteText}>Delete</Text>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSaveMember}>
+                      <Text style={styles.primaryBtnText}>{editingMemberId ? 'Update Member' : 'Save Member'}</Text>
                     </Pressable>
+                    {editingMemberId && (
+                      <Pressable
+                        style={styles.secondaryBtn}
+                        onPress={() => {
+                          setEditingMemberId(null);
+                          setMemberName('');
+                          setMemberRelation('');
+                        }}
+                      >
+                        <Text style={styles.secondaryBtnText}>Cancel</Text>
+                      </Pressable>
+                    )}
                   </View>
-                ))}
+                </View>
+                {members.length === 0 ? (
+                  <Text style={styles.emptyText}>No family members yet. Add your first member above.</Text>
+                ) : (
+                  members.map((m) => (
+                    <View key={m.id} style={styles.listCard}>
+                      <View>
+                        <Text style={styles.itemTitle}>{m.fullName}</Text>
+                        <Text style={styles.itemSub}>{m.relationship}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+                        <Pressable onPress={() => handleEditMember(m)}>
+                          <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Edit</Text>
+                        </Pressable>
+                        <Pressable onPress={() => handleDeleteMember(m)}>
+                          <Text style={styles.deleteText}>Delete</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ))
+                )}
               </View>
             )}
 

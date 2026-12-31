@@ -61,6 +61,18 @@ class FamilyMemberRepository {
         FamilyMemberDto(id.toString(), req.ownerUserId, req.fullName.trim(), req.relationship.trim(), req.dateOfBirth, req.avatarUrl)
     }
 
+    fun update(id: UUID, req: UpdateFamilyMemberRequest): FamilyMemberDto? = transaction {
+        val existing = FamilyMembersTable.selectAll().where { FamilyMembersTable.id eq id }.singleOrNull() ?: return@transaction null
+        FamilyMembersTable.update({ FamilyMembersTable.id eq id }) {
+            it[fullName] = req.fullName.trim()
+            it[relationship] = req.relationship.trim()
+            it[dateOfBirth] = req.dateOfBirth?.let(LocalDate::parse)
+            it[avatarUrl] = req.avatarUrl
+            it[updatedAt] = Instant.now()
+        }
+        FamilyMemberDto(id.toString(), existing[FamilyMembersTable.ownerUserId].toString(), req.fullName.trim(), req.relationship.trim(), req.dateOfBirth, req.avatarUrl)
+    }
+
     fun delete(id: UUID): Boolean = transaction { FamilyMembersTable.deleteWhere { FamilyMembersTable.id eq id } > 0 }
 }
 

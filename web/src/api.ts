@@ -149,7 +149,9 @@ export const fgApi = {
   deletePurchase: (id: string) => request<void>(`/purchases/${id}`, { method: 'DELETE' }),
 
   getNotes: () => request<Note[]>('/notes'),
-  createNote: (payload: { authorUserId: string; title: string; body: string }) =>
+  createNote: (payload: { authorUserId: string; familyMemberId?: string | null; title: string; body: string }) =>
     request<Note>('/notes', { method: 'POST', body: JSON.stringify(payload) }),
+  updateNote: (id: string, payload: { familyMemberId?: string | null; title: string; body: string }) =>
+    request<Note>(`/notes/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteNote: (id: string) => request<void>(`/notes/${id}`, { method: 'DELETE' }),
 };

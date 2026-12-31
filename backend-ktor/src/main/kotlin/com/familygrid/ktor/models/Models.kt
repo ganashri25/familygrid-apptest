@@ -59,4 +59,6 @@ data class PurchaseDto(val id: String, val familyMemberId: String, val brandId: 
 @Serializable
 data class CreateNoteRequest(val authorUserId: String, val familyMemberId: String? = null, val title: String, val body: String)
 @Serializable
+data class UpdateNoteRequest(val familyMemberId: String? = null, val title: String, val body: String)
+@Serializable
 data class NoteDto(val id: String, val authorUserId: String, val familyMemberId: String? = null, val title: String, val body: String)

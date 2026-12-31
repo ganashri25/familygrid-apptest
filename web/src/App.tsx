@@ -73,6 +73,8 @@ export default function App() {
   const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
+  const [noteMemberId, setNoteMemberId] = useState('');
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoadingData(true);
@@ -410,16 +412,44 @@ export default function App() {
     }
   };
 
-  const handleAddNote = async () => {
-    if (!user || !noteTitle.trim() || !noteBody.trim()) return;
+  const handleSaveNote = async () => {
+    if (!user || !noteTitle.trim() || !noteBody.trim()) {
+      setBanner({ text: 'Please enter both note title and body.', isError: true });
+      return;
+    }
     try {
-      await fgApi.createNote({ authorUserId: user.id, title: noteTitle.trim(), body: noteBody.trim() });
+      const familyMemberId = noteMemberId || null;
+      if (editingNoteId) {
+        await fgApi.updateNote(editingNoteId, { familyMemberId, title: noteTitle.trim(), body: noteBody.trim() });
+        setEditingNoteId(null);
+        setBanner({ text: 'Note updated.', isError: false });
+      } else {
+        await fgApi.createNote({ authorUserId: user.id, familyMemberId, title: noteTitle.trim(), body: noteBody.trim() });
+        setBanner({ text: 'Note saved.', isError: false });
+      }
       setNoteTitle('');
       setNoteBody('');
-      setBanner({ text: 'Note saved.', isError: false });
+      setNoteMemberId('');
       await loadAll();
     } catch (e) {
       setBanner({ text: e instanceof Error ? e.message : 'Failed to save note.', isError: true });
+    }
+  };
+
+  const handleDeleteNote = async (n: Note) => {
+    if (!window.confirm(`Delete note "${n.title}"?`)) return;
+    try {
+      await fgApi.deleteNote(n.id);
+      if (editingNoteId === n.id) {
+        setEditingNoteId(null);
+        setNoteTitle('');
+        setNoteBody('');
+        setNoteMemberId('');
+      }
+      await loadAll();
+      setBanner({ text: 'Note deleted.', isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete note.', isError: true });
     }
   };
 
@@ -962,24 +992,79 @@ export default function App() {
             {activeTab === 'notes' && (
               <View style={styles.stack}>
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>New Note</Text>
-                  <TextInput style={styles.input} value={noteTitle} onChangeText={setNoteTitle} placeholder="Title" placeholderTextColor={colors.mutedText} />
-                  <TextInput style={styles.input} value={noteBody} onChangeText={setNoteBody} placeholder="Write a note..." placeholderTextColor={colors.mutedText} />
-                  <Pressable style={styles.primaryBtn} onPress={handleAddNote}>
-                    <Text style={styles.primaryBtnText}>Save Note</Text>
-                  </Pressable>
-                </View>
-                {notes.map((n) => (
-                  <View key={n.id} style={styles.listCard}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{n.title}</Text>
-                      <Text style={styles.itemSub}>{n.body}</Text>
+                  <Text style={styles.cardTitle}>{editingNoteId ? 'Edit Note' : 'New Note'}</Text>
+                  {members.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      <Pressable
+                        style={[styles.secondaryBtn, noteMemberId !== '' && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => setNoteMemberId('')}
+                      >
+                        <Text style={styles.secondaryBtnText}>General</Text>
+                      </Pressable>
+                      {members.map((m) => (
+                        <Pressable
+                          key={m.id}
+                          style={[styles.secondaryBtn, noteMemberId !== m.id && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                          onPress={() => setNoteMemberId(m.id)}
+                        >
+                          <Text style={styles.secondaryBtnText}>{m.fullName}</Text>
+                        </Pressable>
+                      ))}
                     </View>
-                    <Pressable onPress={() => fgApi.deleteNote(n.id).then(loadAll)}>
-                      <Text style={styles.deleteText}>Delete</Text>
+                  )}
+                  <TextInput style={styles.input} value={noteTitle} onChangeText={setNoteTitle} placeholder="Title *" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={noteBody} onChangeText={setNoteBody} placeholder="Write a note... *" multiline placeholderTextColor={colors.mutedText} />
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSaveNote}>
+                      <Text style={styles.primaryBtnText}>{editingNoteId ? 'Update Note' : 'Save Note'}</Text>
                     </Pressable>
+                    {editingNoteId && (
+                      <Pressable
+                        style={styles.secondaryBtn}
+                        onPress={() => {
+                          setEditingNoteId(null);
+                          setNoteTitle('');
+                          setNoteBody('');
+                          setNoteMemberId('');
+                        }}
+                      >
+                        <Text style={styles.secondaryBtnText}>Cancel</Text>
+                      </Pressable>
+                    )}
                   </View>
-                ))}
+                </View>
+                {notes.length === 0 ? (
+                  <Text style={styles.emptyText}>No notes saved in PostgreSQL yet.</Text>
+                ) : (
+                  notes.map((n) => {
+                    const memberNameLabel = n.familyMemberId
+                      ? members.find((m) => m.id === n.familyMemberId)?.fullName ?? 'Member'
+                      : 'General';
+                    return (
+                      <View key={n.id} style={styles.listCard}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.itemTitle}>{n.title}</Text>
+                          <Text style={styles.itemSub}>{memberNameLabel} · {n.body}</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+                          <Pressable
+                            onPress={() => {
+                              setEditingNoteId(n.id);
+                              setNoteMemberId(n.familyMemberId ?? '');
+                              setNoteTitle(n.title);
+                              setNoteBody(n.body);
+                            }}
+                          >
+                            <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Edit</Text>
+                          </Pressable>
+                          <Pressable onPress={() => handleDeleteNote(n)}>
+                            <Text style={styles.deleteText}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
               </View>
             )}
           </ScrollView>

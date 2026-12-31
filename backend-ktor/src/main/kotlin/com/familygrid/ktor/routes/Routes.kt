@@ -60,6 +60,7 @@ fun Route.familyGridRoutes(service: FamilyGridService = FamilyGridService()) {
         route("/notes") {
             get { call.respond(service.listNotes()) }
             post { call.respond(HttpStatusCode.Created, service.createNote(call.receive())) }
+            put("/{id}") { call.respond(service.updateNote(parseUuid(call.parameters["id"]), call.receive())) }
             delete("/{id}") { service.deleteNote(parseUuid(call.parameters["id"])); call.respond(HttpStatusCode.NoContent) }
         }
     }

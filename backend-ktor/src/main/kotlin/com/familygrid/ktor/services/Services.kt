@@ -47,5 +47,6 @@ class FamilyGridService(
 
     fun listNotes() = notes.findAll()
     fun createNote(req: CreateNoteRequest) = notes.create(req)
+    fun updateNote(id: UUID, req: UpdateNoteRequest) = notes.update(id, req) ?: throw NotFoundException("Note not found: $id")
     fun deleteNote(id: UUID) { if (!notes.delete(id)) throw NotFoundException("Note not found: $id") }
 }

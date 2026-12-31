@@ -242,5 +242,16 @@ class NoteRepository {
         NoteDto(id.toString(), req.authorUserId, req.familyMemberId, req.title.trim(), req.body)
     }
 
+    fun update(id: UUID, req: UpdateNoteRequest): NoteDto? = transaction {
+        val existing = NotesTable.selectAll().where { NotesTable.id eq id }.singleOrNull() ?: return@transaction null
+        NotesTable.update({ NotesTable.id eq id }) {
+            it[familyMemberId] = req.familyMemberId?.let(UUID::fromString)
+            it[title] = req.title.trim()
+            it[body] = req.body
+            it[updatedAt] = Instant.now()
+        }
+        NoteDto(id.toString(), existing[NotesTable.authorUserId].toString(), req.familyMemberId, req.title.trim(), req.body)
+    }
+
     fun delete(id: UUID): Boolean = transaction { NotesTable.deleteWhere { NotesTable.id eq id } > 0 }
 }

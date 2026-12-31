@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { colors, radius, spacing } from './theme';
+import { colors, fonts, radius, spacing } from './theme';
 
 type Tab = 'home' | 'members' | 'tasks' | 'settings';
 
@@ -210,15 +210,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   brand: {
+    fontFamily: fonts.family,
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
     color: colors.cream,
   },
   subtitle: {
+    fontFamily: fonts.family,
     fontSize: 13,
     color: colors.mint,
     marginTop: 2,
-    fontWeight: '600',
+    fontWeight: fonts.medium,
   },
   content: {
     padding: spacing.lg,
@@ -228,8 +230,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   sectionTitle: {
+    fontFamily: fonts.family,
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
     color: colors.deepNavy,
   },
   heroCard: {
@@ -239,12 +242,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   heroTitle: {
+    fontFamily: fonts.family,
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
     color: colors.cream,
   },
   heroBody: {
+    fontFamily: fonts.family,
     fontSize: 15,
+    fontWeight: fonts.regular,
     color: colors.cream,
     opacity: 0.92,
     marginBottom: spacing.xs,
@@ -268,14 +274,16 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   statValue: {
+    fontFamily: fonts.family,
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
     color: colors.deepNavy,
   },
   statLabel: {
+    fontFamily: fonts.family,
     fontSize: 14,
     color: colors.mutedText,
-    fontWeight: '600',
+    fontWeight: fonts.medium,
     marginTop: 2,
   },
   card: {
@@ -298,11 +306,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   label: {
+    fontFamily: fonts.family,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
     color: colors.deepNavy,
   },
   input: {
+    fontFamily: fonts.family,
+    fontWeight: fonts.regular,
     backgroundColor: colors.cream,
     borderWidth: 1.5,
     borderColor: colors.deepNavy,
@@ -313,6 +324,8 @@ const styles = StyleSheet.create({
     color: colors.deepNavy,
   },
   helperText: {
+    fontFamily: fonts.family,
+    fontWeight: fonts.regular,
     fontSize: 13,
     color: colors.mutedText,
   },
@@ -324,9 +337,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryButtonText: {
+    fontFamily: fonts.family,
     color: colors.white,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
   },
   secondaryButton: {
     backgroundColor: colors.mint,
@@ -336,16 +350,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButtonText: {
+    fontFamily: fonts.family,
     color: colors.deepNavy,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
   },
   itemTitle: {
+    fontFamily: fonts.family,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
     color: colors.deepNavy,
   },
   itemSubtitle: {
+    fontFamily: fonts.family,
+    fontWeight: fonts.regular,
     fontSize: 13,
     color: colors.mutedText,
     marginTop: 2,
@@ -357,9 +375,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   badgeText: {
+    fontFamily: fonts.family,
     color: colors.deepNavy,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: fonts.medium,
   },
   tabBar: {
     flexDirection: 'row',
@@ -378,12 +397,14 @@ const styles = StyleSheet.create({
     borderTopColor: colors.mint,
   },
   tabText: {
+    fontFamily: fonts.family,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: fonts.medium,
     color: colors.cream,
   },
   activeTabText: {
+    fontFamily: fonts.family,
     color: colors.mint,
-    fontWeight: '700',
+    fontWeight: fonts.semiBold,
   },
 });

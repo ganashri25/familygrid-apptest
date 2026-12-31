@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
@@ -12,8 +13,14 @@ abstract final class AppTheme {
   static const _lightOutline = Color(0xFFCBD5E1);
   static const _darkOutline = Color(0xFF334155);
 
-  static ThemeData get light => ThemeData(
+  static TextTheme _interTextTheme(TextTheme base, Color color) =>
+      GoogleFonts.interTextTheme(base).apply(bodyColor: color, displayColor: color);
+
+  static ThemeData get light {
+    final base = ThemeData.light(useMaterial3: true);
+    return ThemeData(
         useMaterial3: true,
+        textTheme: _interTextTheme(base.textTheme, deepNavy),
         colorScheme: const ColorScheme.light(
           primary: teal,
           onPrimary: Colors.white,
@@ -82,15 +89,19 @@ abstract final class AppTheme {
           }),
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return const TextStyle(color: mint, fontWeight: FontWeight.w700, fontSize: 12);
+              return GoogleFonts.inter(color: mint, fontWeight: FontWeight.w600, fontSize: 12);
             }
-            return const TextStyle(color: cream, fontWeight: FontWeight.w500, fontSize: 12);
+            return GoogleFonts.inter(color: cream, fontWeight: FontWeight.w500, fontSize: 12);
           }),
         ),
       );
+  }
 
-  static ThemeData get dark => ThemeData(
+  static ThemeData get dark {
+    final base = ThemeData.dark(useMaterial3: true);
+    return ThemeData(
         useMaterial3: true,
+        textTheme: _interTextTheme(base.textTheme, cream),
         colorScheme: const ColorScheme.dark(
           primary: mint,
           onPrimary: deepNavy,
@@ -149,10 +160,11 @@ abstract final class AppTheme {
           }),
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return const TextStyle(color: mint, fontWeight: FontWeight.w700, fontSize: 12);
+              return GoogleFonts.inter(color: mint, fontWeight: FontWeight.w600, fontSize: 12);
             }
-            return TextStyle(color: cream.withValues(alpha: 0.8), fontWeight: FontWeight.w500, fontSize: 12);
+            return GoogleFonts.inter(color: cream.withValues(alpha: 0.8), fontWeight: FontWeight.w500, fontSize: 12);
           }),
         ),
       );
+  }
 }

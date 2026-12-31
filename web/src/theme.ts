@@ -9,6 +9,13 @@ export const colors = {
   mutedText: '#334155',
 } as const;
 
+export const fonts = {
+  family: "'Inter', system-ui, -apple-system, sans-serif",
+  regular: '400',
+  medium: '500',
+  semiBold: '600',
+} as const;
+
 export const spacing = {
   xs: 6,
   sm: 10,

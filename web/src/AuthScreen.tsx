@@ -17,6 +17,8 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -111,25 +113,43 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
         />
 
         {mode !== 'forgot' && (
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Password (min 8 characters)"
-            secureTextEntry
-            placeholderTextColor={colors.mutedText}
-          />
+          <View style={styles.passwordRow}>
+            <TextInput
+              style={styles.passwordInput}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Password (min 8 characters)"
+              secureTextEntry={!showPassword}
+              placeholderTextColor={colors.mutedText}
+            />
+            <Pressable
+              style={styles.eyeButton}
+              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              onPress={() => setShowPassword((prev) => !prev)}
+            >
+              <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁'}</Text>
+            </Pressable>
+          </View>
         )}
 
         {mode === 'signup' && (
-          <TextInput
-            style={styles.input}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            placeholder="Confirm password"
-            secureTextEntry
-            placeholderTextColor={colors.mutedText}
-          />
+          <View style={styles.passwordRow}>
+            <TextInput
+              style={styles.passwordInput}
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="Confirm password"
+              secureTextEntry={!showConfirmPassword}
+              placeholderTextColor={colors.mutedText}
+            />
+            <Pressable
+              style={styles.eyeButton}
+              accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+              onPress={() => setShowConfirmPassword((prev) => !prev)}
+            >
+              <Text style={styles.eyeText}>{showConfirmPassword ? '🙈' : '👁'}</Text>
+            </Pressable>
+          </View>
         )}
 
         {mode === 'forgot' && resetToken !== '' && (
@@ -199,6 +219,10 @@ const styles = StyleSheet.create({
   brand: { fontFamily: fonts.family, fontSize: 28, fontWeight: fonts.semiBold, color: colors.deepNavy },
   subtitle: { fontFamily: fonts.family, fontSize: 14, fontWeight: fonts.medium, color: colors.mutedText, marginTop: -8 },
   input: { fontFamily: fonts.family, fontWeight: fonts.regular, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.deepNavy, borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: 15, color: colors.deepNavy },
+  passwordRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.deepNavy, borderRadius: radius.sm },
+  passwordInput: { flex: 1, fontFamily: fonts.family, fontWeight: fonts.regular, paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: 15, color: colors.deepNavy },
+  eyeButton: { paddingHorizontal: 12, paddingVertical: 10, justifyContent: 'center', alignItems: 'center' },
+  eyeText: { fontSize: 16, color: colors.deepNavy },
   primaryButton: { backgroundColor: colors.teal, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center' },
   primaryButtonText: { fontFamily: fonts.family, fontSize: 15, fontWeight: fonts.semiBold, color: colors.white },
   errorBox: { backgroundColor: colors.coral, borderRadius: radius.sm, padding: spacing.sm },

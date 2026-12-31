@@ -21,6 +21,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _newPasswordController = TextEditingController();
   String? _message;
   bool _isError = false;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
 
   @override
   void dispose() {
@@ -137,16 +139,30 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: _passwordController,
-                        obscureText: true,
-                        decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+                        obscureText: !_showPassword,
+                        decoration: InputDecoration(
+                          labelText: 'Password (min 8 chars)',
+                          suffixIcon: IconButton(
+                            tooltip: _showPassword ? 'Hide password' : 'Show password',
+                            icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                            onPressed: () => setState(() => _showPassword = !_showPassword),
+                          ),
+                        ),
                       ),
                     ],
                     if (_mode == 'signup') ...[
                       const SizedBox(height: 12),
                       TextField(
                         controller: _confirmPasswordController,
-                        obscureText: true,
-                        decoration: const InputDecoration(labelText: 'Confirm Password'),
+                        obscureText: !_showConfirmPassword,
+                        decoration: InputDecoration(
+                          labelText: 'Confirm Password',
+                          suffixIcon: IconButton(
+                            tooltip: _showConfirmPassword ? 'Hide confirm password' : 'Show confirm password',
+                            icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility),
+                            onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+                          ),
+                        ),
                       ),
                     ],
                     if (_mode == 'forgot' && _tokenController.text.isNotEmpty) ...[

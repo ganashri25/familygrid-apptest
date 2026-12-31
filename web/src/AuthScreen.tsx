@@ -63,11 +63,17 @@ export default function AuthScreen({ initialMode = 'login', onAuthenticated, onB
         localStorage.setItem('familygrid_jwt', res.token);
         onAuthenticated(res.user, res.token, res.message);
       } else if (!resetToken) {
-        const res = await authApi.forgotPassword(email);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+          throw new Error('Please enter a valid email address.');
+        }
+        const res = await authApi.forgotPassword(email.trim());
         setSuccess(res.message);
         if (res.resetToken) setResetToken(res.resetToken);
       } else {
-        const res = await authApi.resetPassword(resetToken, newPassword);
+        if (newPassword.length < 8) {
+          throw new Error('New password must be at least 8 characters long.');
+        }
+        const res = await authApi.resetPassword(resetToken.trim(), newPassword);
         setSuccess(res.message);
         setResetToken('');
         setNewPassword('');

@@ -82,15 +82,31 @@ class _AuthScreenState extends State<AuthScreen> {
     } else {
       try {
         if (_tokenController.text.trim().isEmpty) {
-          final res = await widget.auth.api.forgotPassword(_emailController.text.trim());
+          final email = _emailController.text.trim();
+          if (!email.contains('@')) {
+            setState(() {
+              _message = 'Enter a valid email address.';
+              _isError = true;
+            });
+            return;
+          }
+          final res = await widget.auth.api.forgotPassword(email);
           setState(() {
             _message = res['message'] as String? ?? 'Check your email for reset instructions.';
             if (res['resetToken'] is String) _tokenController.text = res['resetToken'] as String;
           });
         } else {
+          final newPass = _newPasswordController.text;
+          if (newPass.length < 8) {
+            setState(() {
+              _message = 'New password must be at least 8 characters.';
+              _isError = true;
+            });
+            return;
+          }
           final res = await widget.auth.api.resetPassword(
             _tokenController.text.trim(),
-            _newPasswordController.text,
+            newPass,
           );
           setState(() {
             _message = res['message'] as String? ?? 'Password updated.';

@@ -177,6 +177,10 @@ fun Route.authRoutes() {
 
         post("/reset-password") {
             val req = call.receive<ResetPasswordRequest>()
+            if (req.token.isBlank()) {
+                call.respond(HttpStatusCode.BadRequest, ApiError("validation_error", "Reset token is required", 400))
+                return@post
+            }
             if (req.newPassword.length < 8) {
                 call.respond(HttpStatusCode.BadRequest, ApiError("validation_error", "New password must be at least 8 characters", 400))
                 return@post

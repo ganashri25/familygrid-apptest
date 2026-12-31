@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { authApi, AuthUser, FamilyMember, fgApi, Measurement, Note, Purchase } from './api';
 import AuthScreen from './AuthScreen';
+import WelcomeScreen from './WelcomeScreen';
 import { colors, fonts, radius, spacing } from './theme';
 
 type Tab = 'home' | 'members' | 'measurements' | 'purchases' | 'notes';
@@ -27,6 +28,7 @@ export default function App() {
   const isDesktop = width >= 900;
 
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authRoute, setAuthRoute] = useState<'welcome' | 'login' | 'signup'>('welcome');
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [banner, setBanner] = useState<{ text: string; isError: boolean } | null>(null);
   const [loadingData, setLoadingData] = useState(false);
@@ -115,8 +117,18 @@ export default function App() {
   };
 
   if (!user) {
+    if (authRoute === 'welcome') {
+      return (
+        <WelcomeScreen
+          onGetStarted={() => setAuthRoute('signup')}
+          onLogin={() => setAuthRoute('login')}
+        />
+      );
+    }
     return (
       <AuthScreen
+        initialMode={authRoute}
+        onBack={() => setAuthRoute('welcome')}
         onAuthenticated={(u, _token, message) => {
           setUser(u);
           setBanner({ text: message, isError: false });

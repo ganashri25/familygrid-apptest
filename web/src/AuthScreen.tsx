@@ -6,11 +6,13 @@ import { colors, fonts, radius, spacing } from './theme';
 type Mode = 'login' | 'signup' | 'forgot';
 
 interface Props {
+  initialMode?: Mode;
   onAuthenticated: (user: AuthUser, token: string, message: string) => void;
+  onBack?: () => void;
 }
 
-export default function AuthScreen({ onAuthenticated }: Props) {
-  const [mode, setMode] = useState<Mode>('login');
+export default function AuthScreen({ initialMode = 'login', onAuthenticated, onBack }: Props) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -141,6 +143,11 @@ export default function AuthScreen({ onAuthenticated }: Props) {
         </Pressable>
 
         <View style={styles.links}>
+          {onBack && (
+            <Pressable onPress={onBack}>
+              <Text style={styles.linkText}>← Welcome</Text>
+            </Pressable>
+          )}
           {mode !== 'login' && (
             <Pressable onPress={() => switchMode('login')}>
               <Text style={styles.linkText}>Back to Login</Text>

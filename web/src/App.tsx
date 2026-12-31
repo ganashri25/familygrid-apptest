@@ -9,15 +9,17 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { authApi, AuthUser, FamilyMember, fgApi, Measurement, Note, Purchase } from './api';
+import { authApi, AuthUser, Brand, FamilyMember, fgApi, Measurement, Note, Purchase, Size } from './api';
 import AuthScreen from './AuthScreen';
 import WelcomeScreen from './WelcomeScreen';
 import { colors, fonts, radius, spacing } from './theme';
 
-type Tab = 'home' | 'members' | 'measurements' | 'purchases' | 'notes';
+type Tab = 'home' | 'members' | 'sizes' | 'brands' | 'measurements' | 'purchases' | 'notes';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Overview' },
   { key: 'members', label: 'Members' },
+  { key: 'sizes', label: 'Sizes' },
+  { key: 'brands', label: 'Brands' },
   { key: 'measurements', label: 'Measurements' },
   { key: 'purchases', label: 'Purchases' },
   { key: 'notes', label: 'Notes' },
@@ -34,6 +36,8 @@ export default function App() {
   const [loadingData, setLoadingData] = useState(false);
 
   const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [sizes, setSizes] = useState<Size[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -46,13 +50,17 @@ export default function App() {
   const loadAll = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [m, ms, p, n] = await Promise.all([
+      const [m, sz, b, ms, p, n] = await Promise.all([
         fgApi.getMembers(),
+        fgApi.getSizes(),
+        fgApi.getBrands(),
         fgApi.getMeasurements(),
         fgApi.getPurchases(),
         fgApi.getNotes(),
       ]);
       setMembers(m);
+      setSizes(sz);
+      setBrands(b);
       setMeasurements(ms);
       setPurchases(p);
       setNotes(n);
@@ -187,23 +195,74 @@ export default function App() {
             </View>
 
             {activeTab === 'home' && (
-              <View style={[styles.statGrid, !isDesktop && { flexDirection: 'column' }]}>
-                <View style={[styles.statCard, { borderTopColor: colors.teal }]}>
-                  <Text style={styles.statValue}>{members.length}</Text>
-                  <Text style={styles.statLabel}>Members</Text>
+              <View style={styles.stack}>
+                <View style={[styles.statGrid, !isDesktop && { flexDirection: 'column' }]}>
+                  <Pressable style={[styles.statCard, { borderTopColor: colors.teal }]} onPress={() => setActiveTab('members')}>
+                    <Text style={styles.statValue}>{members.length}</Text>
+                    <Text style={styles.statLabel}>Family Members</Text>
+                  </Pressable>
+                  <Pressable style={[styles.statCard, { borderTopColor: colors.mint }]} onPress={() => setActiveTab('sizes')}>
+                    <Text style={styles.statValue}>{sizes.length}</Text>
+                    <Text style={styles.statLabel}>Saved Sizes</Text>
+                  </Pressable>
+                  <Pressable style={[styles.statCard, { borderTopColor: colors.deepNavy }]} onPress={() => setActiveTab('brands')}>
+                    <Text style={styles.statValue}>{brands.length}</Text>
+                    <Text style={styles.statLabel}>Brands</Text>
+                  </Pressable>
+                  <Pressable style={[styles.statCard, { borderTopColor: colors.coral }]} onPress={() => setActiveTab('purchases')}>
+                    <Text style={styles.statValue}>{purchases.length}</Text>
+                    <Text style={styles.statLabel}>Recent Purchases</Text>
+                  </Pressable>
                 </View>
-                <View style={[styles.statCard, { borderTopColor: colors.mint }]}>
-                  <Text style={styles.statValue}>{measurements.length}</Text>
-                  <Text style={styles.statLabel}>Measurements</Text>
+
+                <View style={styles.card}>
+                  <View style={styles.headerRow}>
+                    <Text style={styles.cardTitle}>Recent Purchases</Text>
+                    <Pressable onPress={() => setActiveTab('purchases')}>
+                      <Text style={styles.itemSub}>View all →</Text>
+                    </Pressable>
+                  </View>
+                  {purchases.length === 0 ? (
+                    <Text style={styles.emptyText}>No purchases recorded in PostgreSQL yet.</Text>
+                  ) : (
+                    purchases.slice(0, 5).map((p) => (
+                      <View key={p.id} style={styles.listCard}>
+                        <Text style={styles.itemTitle}>{p.itemName}</Text>
+                        <Text style={styles.itemSub}>{p.currency} {p.price} · {p.purchasedAt}</Text>
+                      </View>
+                    ))
+                  )}
                 </View>
-                <View style={[styles.statCard, { borderTopColor: colors.coral }]}>
-                  <Text style={styles.statValue}>{purchases.length}</Text>
-                  <Text style={styles.statLabel}>Purchases</Text>
-                </View>
-                <View style={[styles.statCard, { borderTopColor: colors.deepNavy }]}>
-                  <Text style={styles.statValue}>{notes.length}</Text>
-                  <Text style={styles.statLabel}>Notes</Text>
-                </View>
+              </View>
+            )}
+
+            {activeTab === 'sizes' && (
+              <View style={styles.stack}>
+                {sizes.length === 0 ? (
+                  <Text style={styles.emptyText}>No saved sizes in PostgreSQL yet.</Text>
+                ) : (
+                  sizes.map((s) => (
+                    <View key={s.id} style={styles.listCard}>
+                      <Text style={styles.itemTitle}>{s.itemType} · {s.sizeLabel}</Text>
+                      <Text style={styles.itemSub}>{s.fitFeedback}</Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {activeTab === 'brands' && (
+              <View style={styles.stack}>
+                {brands.length === 0 ? (
+                  <Text style={styles.emptyText}>No brands saved in PostgreSQL yet.</Text>
+                ) : (
+                  brands.map((b) => (
+                    <View key={b.id} style={styles.listCard}>
+                      <Text style={styles.itemTitle}>{b.name}</Text>
+                      <Text style={styles.itemSub}>{b.category ?? 'General'}</Text>
+                    </View>
+                  ))
+                )}
               </View>
             )}
 

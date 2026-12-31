@@ -31,6 +31,22 @@ export interface Measurement {
   measuredAt: string;
 }
 
+export interface Brand {
+  id: string;
+  name: string;
+  websiteUrl?: string | null;
+  category?: string | null;
+}
+
+export interface Size {
+  id: string;
+  familyMemberId: string;
+  brandId?: string | null;
+  itemType: string;
+  sizeLabel: string;
+  fitFeedback: string;
+}
+
 export interface Purchase {
   id: string;
   familyMemberId: string;
@@ -87,6 +103,8 @@ export const fgApi = {
   deleteMember: (id: string) => request<void>(`/family-members/${id}`, { method: 'DELETE' }),
 
   getMeasurements: () => request<Measurement[]>('/measurements'),
+  getBrands: () => request<Brand[]>('/brands'),
+  getSizes: () => request<Size[]>('/sizes'),
   getPurchases: () => request<Purchase[]>('/purchases'),
 
   getNotes: () => request<Note[]>('/notes'),

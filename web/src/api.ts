@@ -98,9 +98,9 @@ export const authApi = {
 
 export const fgApi = {
   getMembers: () => request<FamilyMember[]>('/family-members'),
-  createMember: (payload: { ownerUserId: string; fullName: string; relationship: string }) =>
+  createMember: (payload: { ownerUserId: string; fullName: string; relationship: string; dateOfBirth?: string | null }) =>
     request<FamilyMember>('/family-members', { method: 'POST', body: JSON.stringify(payload) }),
-  updateMember: (id: string, payload: { fullName: string; relationship: string }) =>
+  updateMember: (id: string, payload: { fullName: string; relationship: string; dateOfBirth?: string | null }) =>
     request<FamilyMember>(`/family-members/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteMember: (id: string) => request<void>(`/family-members/${id}`, { method: 'DELETE' }),
 

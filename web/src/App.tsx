@@ -44,6 +44,7 @@ export default function App() {
 
   const [memberName, setMemberName] = useState('');
   const [memberRelation, setMemberRelation] = useState('');
+  const [memberDob, setMemberDob] = useState('');
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
@@ -104,11 +105,17 @@ export default function App() {
       setBanner({ text: 'Please enter both name and relationship.', isError: true });
       return;
     }
+    const dob = memberDob.trim() || null;
+    if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+      setBanner({ text: 'Date of birth must use YYYY-MM-DD format.', isError: true });
+      return;
+    }
     try {
       if (editingMemberId) {
         const updated = await fgApi.updateMember(editingMemberId, {
           fullName: memberName.trim(),
           relationship: memberRelation.trim(),
+          dateOfBirth: dob,
         });
         setMembers((prev) => prev.map((m) => (m.id === editingMemberId ? updated : m)));
         setEditingMemberId(null);
@@ -118,12 +125,14 @@ export default function App() {
           ownerUserId: user.id,
           fullName: memberName.trim(),
           relationship: memberRelation.trim(),
+          dateOfBirth: dob,
         });
         setMembers((prev) => [...prev, created]);
         setBanner({ text: 'Family member added.', isError: false });
       }
       setMemberName('');
       setMemberRelation('');
+      setMemberDob('');
     } catch (e) {
       setBanner({ text: e instanceof Error ? e.message : 'Failed to save member.', isError: true });
     }
@@ -133,6 +142,7 @@ export default function App() {
     setEditingMemberId(m.id);
     setMemberName(m.fullName);
     setMemberRelation(m.relationship);
+    setMemberDob(m.dateOfBirth ?? '');
   };
 
   const handleDeleteMember = async (m: FamilyMember) => {
@@ -311,8 +321,9 @@ export default function App() {
               <View style={styles.stack}>
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>{editingMemberId ? 'Edit Family Member' : 'Add Family Member'}</Text>
-                  <TextInput style={styles.input} value={memberName} onChangeText={setMemberName} placeholder="Full name" placeholderTextColor={colors.mutedText} />
-                  <TextInput style={styles.input} value={memberRelation} onChangeText={setMemberRelation} placeholder="Relationship (e.g. Parent, Child)" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={memberName} onChangeText={setMemberName} placeholder="Full name *" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={memberRelation} onChangeText={setMemberRelation} placeholder="Relationship (e.g. Parent, Child) *" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={memberDob} onChangeText={setMemberDob} placeholder="Date of birth (YYYY-MM-DD, optional)" placeholderTextColor={colors.mutedText} />
                   <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                     <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSaveMember}>
                       <Text style={styles.primaryBtnText}>{editingMemberId ? 'Update Member' : 'Save Member'}</Text>
@@ -338,7 +349,7 @@ export default function App() {
                     <View key={m.id} style={styles.listCard}>
                       <View>
                         <Text style={styles.itemTitle}>{m.fullName}</Text>
-                        <Text style={styles.itemSub}>{m.relationship}</Text>
+                        <Text style={styles.itemSub}>{m.relationship}{m.dateOfBirth ? ` · DOB ${m.dateOfBirth}` : ''}</Text>
                       </View>
                       <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
                         <Pressable onPress={() => handleEditMember(m)}>

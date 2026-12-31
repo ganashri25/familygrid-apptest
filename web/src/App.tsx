@@ -1327,13 +1327,13 @@ export default function App() {
           </ScrollView>
 
           {!isDesktop && (
-            <View style={styles.mobileTabs}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mobileTabsScroll} contentContainerStyle={styles.mobileTabs}>
               {TABS.map((t) => (
                 <Pressable key={t.key} style={styles.mobileTab} onPress={() => setActiveTab(t.key)}>
                   <Text style={[styles.sideTabText, activeTab === t.key && styles.sideTabTextActive]}>{t.label}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           )}
         </View>
       </View>
@@ -1355,8 +1355,9 @@ const styles = StyleSheet.create({
   logoutBtn: { backgroundColor: colors.coral, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.sm, alignItems: 'center' },
   logoutText: { fontFamily: fonts.family, fontSize: 14, fontWeight: fonts.semiBold, color: colors.white },
   mobileHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.deepNavy, padding: spacing.md },
-  mobileTabs: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: colors.deepNavy, paddingVertical: 12 },
-  mobileTab: { paddingHorizontal: 6 },
+  mobileTabsScroll: { flexGrow: 0, backgroundColor: colors.deepNavy, borderTopWidth: 1, borderTopColor: colors.teal },
+  mobileTabs: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: spacing.sm, gap: spacing.sm },
+  mobileTab: { paddingHorizontal: 10, paddingVertical: 4 },
   main: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md, maxWidth: 1100, width: '100%' },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

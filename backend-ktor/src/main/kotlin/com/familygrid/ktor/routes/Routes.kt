@@ -32,6 +32,7 @@ fun Route.familyGridRoutes(service: FamilyGridService = FamilyGridService()) {
         route("/measurements") {
             get { call.respond(service.listMeasurements()) }
             post { call.respond(HttpStatusCode.Created, service.createMeasurement(call.receive())) }
+            put("/{id}") { call.respond(service.updateMeasurement(parseUuid(call.parameters["id"]), call.receive())) }
             delete("/{id}") { service.deleteMeasurement(parseUuid(call.parameters["id"])); call.respond(HttpStatusCode.NoContent) }
         }
 

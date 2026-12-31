@@ -31,6 +31,8 @@ data class FamilyMemberDto(val id: String, val ownerUserId: String, val fullName
 @Serializable
 data class CreateMeasurementRequest(val familyMemberId: String, val category: String, val value: Double, val unit: String, val measuredAt: String? = null)
 @Serializable
+data class UpdateMeasurementRequest(val category: String, val value: Double, val unit: String, val measuredAt: String? = null)
+@Serializable
 data class MeasurementDto(val id: String, val familyMemberId: String, val category: String, val value: Double, val unit: String, val measuredAt: String)
 
 @Serializable

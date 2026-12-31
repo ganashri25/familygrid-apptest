@@ -46,6 +46,11 @@ export default function App() {
   const [memberRelation, setMemberRelation] = useState('');
   const [memberDob, setMemberDob] = useState('');
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [measureMemberId, setMeasureMemberId] = useState('');
+  const [measureCategory, setMeasureCategory] = useState('');
+  const [measureValue, setMeasureValue] = useState('');
+  const [measureUnit, setMeasureUnit] = useState('cm');
+  const [editingMeasureId, setEditingMeasureId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
 
@@ -159,6 +164,60 @@ export default function App() {
       setBanner({ text: `"${m.fullName}" removed.`, isError: false });
     } catch (e) {
       setBanner({ text: e instanceof Error ? e.message : 'Failed to delete member.', isError: true });
+    }
+  };
+
+  const handleSaveMeasurement = async () => {
+    const memberId = measureMemberId || members[0]?.id || '';
+    const numeric = Number(measureValue);
+    if (!editingMeasureId && !memberId) {
+      setBanner({ text: 'Add a family member before saving measurements.', isError: true });
+      return;
+    }
+    if (!measureCategory.trim() || !Number.isFinite(numeric) || numeric <= 0) {
+      setBanner({ text: 'Enter a valid measurement category and positive value.', isError: true });
+      return;
+    }
+    try {
+      if (editingMeasureId) {
+        const updated = await fgApi.updateMeasurement(editingMeasureId, {
+          category: measureCategory.trim(),
+          value: numeric,
+          unit: measureUnit,
+        });
+        setMeasurements((prev) => prev.map((m) => (m.id === editingMeasureId ? updated : m)));
+        setEditingMeasureId(null);
+        setBanner({ text: 'Measurement updated.', isError: false });
+      } else {
+        const created = await fgApi.createMeasurement({
+          familyMemberId: memberId,
+          category: measureCategory.trim(),
+          value: numeric,
+          unit: measureUnit,
+        });
+        setMeasurements((prev) => [...prev, created]);
+        setBanner({ text: 'Measurement added.', isError: false });
+      }
+      setMeasureCategory('');
+      setMeasureValue('');
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to save measurement.', isError: true });
+    }
+  };
+
+  const handleDeleteMeasurement = async (m: Measurement) => {
+    if (!window.confirm(`Delete "${m.category}" (${m.value} ${m.unit})?`)) return;
+    try {
+      await fgApi.deleteMeasurement(m.id);
+      setMeasurements((prev) => prev.filter((item) => item.id !== m.id));
+      if (editingMeasureId === m.id) {
+        setEditingMeasureId(null);
+        setMeasureCategory('');
+        setMeasureValue('');
+      }
+      setBanner({ text: 'Measurement deleted.', isError: false });
+    } catch (e) {
+      setBanner({ text: e instanceof Error ? e.message : 'Failed to delete measurement.', isError: true });
     }
   };
 
@@ -367,15 +426,79 @@ export default function App() {
 
             {activeTab === 'measurements' && (
               <View style={styles.stack}>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>{editingMeasureId ? 'Edit Measurement' : 'Add Measurement'}</Text>
+                  {!editingMeasureId && members.length > 0 && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      {members.map((m) => {
+                        const selected = (measureMemberId || members[0]?.id) === m.id;
+                        return (
+                          <Pressable
+                            key={m.id}
+                            style={[styles.secondaryBtn, !selected && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                            onPress={() => setMeasureMemberId(m.id)}
+                          >
+                            <Text style={styles.secondaryBtnText}>{m.fullName}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                  <TextInput style={styles.input} value={measureCategory} onChangeText={setMeasureCategory} placeholder="Category (e.g. chest, waist, height) *" placeholderTextColor={colors.mutedText} />
+                  <TextInput style={styles.input} value={measureValue} onChangeText={setMeasureValue} placeholder="Value (e.g. 96.5) *" keyboardType="numeric" placeholderTextColor={colors.mutedText} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                    {['cm', 'in', 'mm', 'kg', 'lb'].map((u) => (
+                      <Pressable
+                        key={u}
+                        style={[styles.secondaryBtn, measureUnit !== u && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => setMeasureUnit(u)}
+                      >
+                        <Text style={styles.secondaryBtnText}>{u}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <Pressable style={[styles.primaryBtn, { flex: 1 }]} onPress={handleSaveMeasurement}>
+                      <Text style={styles.primaryBtnText}>{editingMeasureId ? 'Update Measurement' : 'Save Measurement'}</Text>
+                    </Pressable>
+                    {editingMeasureId && (
+                      <Pressable style={styles.secondaryBtn} onPress={() => { setEditingMeasureId(null); setMeasureCategory(''); setMeasureValue(''); }}>
+                        <Text style={styles.secondaryBtnText}>Cancel</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+
                 {measurements.length === 0 ? (
                   <Text style={styles.emptyText}>No measurements recorded in PostgreSQL yet.</Text>
                 ) : (
-                  measurements.map((m) => (
-                    <View key={m.id} style={styles.listCard}>
-                      <Text style={styles.itemTitle}>{m.category} · {m.value} {m.unit}</Text>
-                      <Text style={styles.itemSub}>{m.measuredAt}</Text>
-                    </View>
-                  ))
+                  measurements.map((m) => {
+                    const owner = members.find((mem) => mem.id === m.familyMemberId)?.fullName ?? 'Member';
+                    return (
+                      <View key={m.id} style={styles.listCard}>
+                        <View>
+                          <Text style={styles.itemTitle}>{m.category} · {m.value} {m.unit}</Text>
+                          <Text style={styles.itemSub}>{owner} · {m.measuredAt}</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+                          <Pressable
+                            onPress={() => {
+                              setEditingMeasureId(m.id);
+                              setMeasureMemberId(m.familyMemberId);
+                              setMeasureCategory(m.category);
+                              setMeasureValue(String(m.value));
+                              setMeasureUnit(m.unit);
+                            }}
+                          >
+                            <Text style={[styles.itemSub, { color: colors.teal, fontWeight: fonts.semiBold }]}>Edit</Text>
+                          </Pressable>
+                          <Pressable onPress={() => handleDeleteMeasurement(m)}>
+                            <Text style={styles.deleteText}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })
                 )}
               </View>
             )}

@@ -27,6 +27,7 @@ class FamilyGridService(
 
     fun listMeasurements() = measurements.findAll()
     fun createMeasurement(req: CreateMeasurementRequest) = measurements.create(req)
+    fun updateMeasurement(id: UUID, req: UpdateMeasurementRequest) = measurements.update(id, req) ?: throw NotFoundException("Measurement not found: $id")
     fun deleteMeasurement(id: UUID) { if (!measurements.delete(id)) throw NotFoundException("Measurement not found: $id") }
 
     fun listBrands() = brands.findAll()

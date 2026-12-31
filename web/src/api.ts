@@ -105,6 +105,11 @@ export const fgApi = {
   deleteMember: (id: string) => request<void>(`/family-members/${id}`, { method: 'DELETE' }),
 
   getMeasurements: () => request<Measurement[]>('/measurements'),
+  createMeasurement: (payload: { familyMemberId: string; category: string; value: number; unit: string; measuredAt?: string }) =>
+    request<Measurement>('/measurements', { method: 'POST', body: JSON.stringify(payload) }),
+  updateMeasurement: (id: string, payload: { category: string; value: number; unit: string; measuredAt?: string }) =>
+    request<Measurement>(`/measurements/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteMeasurement: (id: string) => request<void>(`/measurements/${id}`, { method: 'DELETE' }),
   getBrands: () => request<Brand[]>('/brands'),
   getSizes: () => request<Size[]>('/sizes'),
   getPurchases: () => request<Purchase[]>('/purchases'),

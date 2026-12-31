@@ -97,6 +97,19 @@ class MeasurementRepository {
         MeasurementDto(id.toString(), req.familyMemberId, req.category.trim(), req.value, req.unit.trim(), date.toString())
     }
 
+    fun update(id: UUID, req: UpdateMeasurementRequest): MeasurementDto? = transaction {
+        val existing = MeasurementsTable.selectAll().where { MeasurementsTable.id eq id }.singleOrNull() ?: return@transaction null
+        val date = req.measuredAt?.let(LocalDate::parse) ?: existing[MeasurementsTable.measuredAt]
+        MeasurementsTable.update({ MeasurementsTable.id eq id }) {
+            it[category] = req.category.trim()
+            it[value] = BigDecimal.valueOf(req.value)
+            it[unit] = req.unit.trim()
+            it[measuredAt] = date
+            it[updatedAt] = Instant.now()
+        }
+        MeasurementDto(id.toString(), existing[MeasurementsTable.familyMemberId].toString(), req.category.trim(), req.value, req.unit.trim(), date.toString())
+    }
+
     fun delete(id: UUID): Boolean = transaction { MeasurementsTable.deleteWhere { MeasurementsTable.id eq id } > 0 }
 }
 

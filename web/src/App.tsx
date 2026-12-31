@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   SafeAreaView,
@@ -8,6 +8,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { authApi, AuthUser } from './api';
+import AuthScreen from './AuthScreen';
 import { colors, fonts, radius, spacing } from './theme';
 
 type Tab = 'home' | 'members' | 'tasks' | 'settings';
@@ -23,12 +25,45 @@ const INITIAL_TASKS = [
 ];
 
 export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authBanner, setAuthBanner] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [familyName, setFamilyName] = useState('Sample Family');
   const [newTask, setNewTask] = useState('');
   const [tasks, setTasks] = useState(INITIAL_TASKS);
   const [newMember, setNewMember] = useState('');
   const [members, setMembers] = useState(INITIAL_MEMBERS);
+
+  useEffect(() => {
+    const token = localStorage.getItem('familygrid_jwt');
+    if (!token) return;
+    authApi
+      .me()
+      .then((u) => setUser(u))
+      .catch(() => localStorage.removeItem('familygrid_jwt'));
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear local session even if backend is unreachable
+    }
+    localStorage.removeItem('familygrid_jwt');
+    setUser(null);
+    setAuthBanner(null);
+  };
+
+  if (!user) {
+    return (
+      <AuthScreen
+        onAuthenticated={(u, _token, message) => {
+          setUser(u);
+          setAuthBanner(message);
+        }}
+      />
+    );
+  }
 
   const addTask = () => {
     const trimmed = newTask.trim();
@@ -46,12 +81,22 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.brand}>FamilyGrid</Text>
-        <Text style={styles.subtitle}>{familyName}</Text>
+      <View style={[styles.header, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+        <View>
+          <Text style={styles.brand}>FamilyGrid</Text>
+          <Text style={styles.subtitle}>{user.fullName} · {familyName}</Text>
+        </View>
+        <Pressable style={styles.secondaryButton} onPress={handleLogout}>
+          <Text style={styles.secondaryButtonText}>Logout</Text>
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        {authBanner && (
+          <View style={[styles.badge, { marginBottom: spacing.md, alignSelf: 'flex-start' }]}>
+            <Text style={styles.badgeText}>{authBanner}</Text>
+          </View>
+        )}
         {activeTab === 'home' && (
           <View style={styles.stack}>
             <View style={styles.heroCard}>

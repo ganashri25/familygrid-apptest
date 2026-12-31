@@ -1,5 +1,7 @@
 package com.familygrid.ktor
 
+import com.familygrid.ktor.auth.authRoutes
+import com.familygrid.ktor.auth.configureJwtAuth
 import com.familygrid.ktor.db.DatabaseFactory
 import com.familygrid.ktor.plugins.configureValidationAndErrors
 import com.familygrid.ktor.routes.familyGridRoutes
@@ -44,8 +46,14 @@ fun Application.module(connectDb: Boolean = true) {
         json(Json { ignoreUnknownKeys = true; prettyPrint = false })
     }
     configureValidationAndErrors()
+    if (connectDb) {
+        configureJwtAuth()
+    }
 
     routing {
+        if (connectDb) {
+            authRoutes()
+        }
         familyGridRoutes()
     }
 }

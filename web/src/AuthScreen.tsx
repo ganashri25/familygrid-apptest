@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { authApi, AuthUser } from './api';
+import { colors, fonts, radius, spacing } from './theme';
+
+type Mode = 'login' | 'signup' | 'forgot';
+
+interface Props {
+  onAuthenticated: (user: AuthUser, token: string, message: string) => void;
+}
+
+export default function AuthScreen({ onAuthenticated }: Props) {
+  const [mode, setMode] = useState<Mode>('login');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setSuccess(null);
+  };
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      if (mode === 'signup') {
+        const res = await authApi.signup(fullName, email, password);
+        localStorage.setItem('familygrid_jwt', res.token);
+        onAuthenticated(res.user, res.token, res.message);
+      } else if (mode === 'login') {
+        const res = await authApi.login(email, password);
+        localStorage.setItem('familygrid_jwt', res.token);
+        onAuthenticated(res.user, res.token, res.message);
+      } else if (!resetToken) {
+        const res = await authApi.forgotPassword(email);
+        setSuccess(res.message);
+        if (res.resetToken) setResetToken(res.resetToken);
+      } else {
+        const res = await authApi.resetPassword(resetToken, newPassword);
+        setSuccess(res.message);
+        setResetToken('');
+        setNewPassword('');
+        setMode('login');
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to reach backend server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.card}>
+        <Text style={styles.brand}>FamilyGrid</Text>
+        <Text style={styles.subtitle}>
+          {mode === 'login' ? 'Sign in to your account' : mode === 'signup' ? 'Create your account' : 'Reset your password'}
+        </Text>
+
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+        {success && (
+          <View style={styles.successBox}>
+            <Text style={styles.successText}>{success}</Text>
+          </View>
+        )}
+
+        {mode === 'signup' && (
+          <TextInput
+            style={styles.input}
+            value={fullName}
+            onChangeText={setFullName}
+            placeholder="Full name"
+            placeholderTextColor={colors.mutedText}
+          />
+        )}
+
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Email address"
+          autoCapitalize="none"
+          placeholderTextColor={colors.mutedText}
+        />
+
+        {mode !== 'forgot' && (
+          <TextInput
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Password (min 8 characters)"
+            secureTextEntry
+            placeholderTextColor={colors.mutedText}
+          />
+        )}
+
+        {mode === 'forgot' && resetToken !== '' && (
+          <>
+            <TextInput
+              style={styles.input}
+              value={resetToken}
+              onChangeText={setResetToken}
+              placeholder="Reset token"
+              placeholderTextColor={colors.mutedText}
+            />
+            <TextInput
+              style={styles.input}
+              value={newPassword}
+              onChangeText={setNewPassword}
+              placeholder="New password (min 8 characters)"
+              secureTextEntry
+              placeholderTextColor={colors.mutedText}
+            />
+          </>
+        )}
+
+        <Pressable style={styles.primaryButton} onPress={handleSubmit} disabled={loading}>
+          <Text style={styles.primaryButtonText}>
+            {loading
+              ? 'Please wait...'
+              : mode === 'login'
+              ? 'Login'
+              : mode === 'signup'
+              ? 'Sign Up'
+              : resetToken
+              ? 'Update Password'
+              : 'Send Reset Token'}
+          </Text>
+        </Pressable>
+
+        <View style={styles.links}>
+          {mode !== 'login' && (
+            <Pressable onPress={() => switchMode('login')}>
+              <Text style={styles.linkText}>Back to Login</Text>
+            </Pressable>
+          )}
+          {mode !== 'signup' && (
+            <Pressable onPress={() => switchMode('signup')}>
+              <Text style={styles.linkText}>Create Account</Text>
+            </Pressable>
+          )}
+          {mode !== 'forgot' && (
+            <Pressable onPress={() => switchMode('forgot')}>
+              <Text style={styles.linkText}>Forgot Password?</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, minHeight: '100vh' as unknown as number, backgroundColor: colors.deepNavy, justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
+  card: { width: '100%', maxWidth: 420, backgroundColor: colors.cream, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  brand: { fontFamily: fonts.family, fontSize: 28, fontWeight: fonts.semiBold, color: colors.deepNavy },
+  subtitle: { fontFamily: fonts.family, fontSize: 14, fontWeight: fonts.medium, color: colors.mutedText, marginTop: -8 },
+  input: { fontFamily: fonts.family, fontWeight: fonts.regular, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.deepNavy, borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: 15, color: colors.deepNavy },
+  primaryButton: { backgroundColor: colors.teal, borderRadius: radius.md, paddingVertical: 13, alignItems: 'center' },
+  primaryButtonText: { fontFamily: fonts.family, fontSize: 15, fontWeight: fonts.semiBold, color: colors.white },
+  errorBox: { backgroundColor: colors.coral, borderRadius: radius.sm, padding: spacing.sm },
+  errorText: { fontFamily: fonts.family, fontSize: 13, fontWeight: fonts.medium, color: colors.white },
+  successBox: { backgroundColor: colors.mint, borderRadius: radius.sm, padding: spacing.sm },
+  successText: { fontFamily: fonts.family, fontSize: 13, fontWeight: fonts.medium, color: colors.deepNavy },
+  links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  linkText: { fontFamily: fonts.family, fontSize: 13, fontWeight: fonts.semiBold, color: colors.teal },
+});

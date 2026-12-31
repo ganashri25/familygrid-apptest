@@ -14,7 +14,7 @@ import AuthScreen from './AuthScreen';
 import WelcomeScreen from './WelcomeScreen';
 import { colors, fonts, radius, spacing } from './theme';
 
-type Tab = 'home' | 'members' | 'sizes' | 'brands' | 'measurements' | 'purchases' | 'notes' | 'profile';
+type Tab = 'home' | 'members' | 'sizes' | 'brands' | 'measurements' | 'purchases' | 'notes' | 'profile' | 'settings';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Overview' },
   { key: 'members', label: 'Members' },
@@ -24,6 +24,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'purchases', label: 'Purchases' },
   { key: 'notes', label: 'Notes' },
   { key: 'profile', label: 'Profile' },
+  { key: 'settings', label: 'Settings' },
 ];
 
 export default function App() {
@@ -82,6 +83,8 @@ export default function App() {
   const [profileEmail, setProfileEmail] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newAccountPassword, setNewAccountPassword] = useState('');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(() => localStorage.getItem('familygrid_notifications') !== 'false');
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => (localStorage.getItem('familygrid_theme') === 'dark' ? 'dark' : 'light'));
 
   const loadAll = useCallback(async () => {
     setLoadingData(true);
@@ -540,7 +543,7 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, themeMode === 'dark' && { backgroundColor: colors.deepNavy }]}>
       <View style={[styles.shell, !isDesktop && { flexDirection: 'column' }]}>
         {isDesktop && (
           <View style={styles.sidebar}>
@@ -1235,6 +1238,86 @@ export default function App() {
                   <Text style={styles.itemSub}>
                     Permanently delete your account and all associated family data. This action cannot be undone.
                   </Text>
+                  <Pressable style={styles.logoutBtn} onPress={handleDeleteAccount}>
+                    <Text style={styles.logoutText}>Delete Account Permanently</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+            {activeTab === 'settings' && (
+              <View style={styles.stack}>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Account & Security</Text>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+                    <Pressable style={styles.primaryBtn} onPress={() => setActiveTab('profile')}>
+                      <Text style={styles.primaryBtnText}>Edit Account</Text>
+                    </Pressable>
+                    <Pressable style={styles.secondaryBtn} onPress={() => setActiveTab('profile')}>
+                      <Text style={styles.secondaryBtnText}>Change Password</Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Notifications</Text>
+                  <Pressable
+                    style={notificationsEnabled ? styles.primaryBtn : styles.secondaryBtn}
+                    onPress={() => {
+                      const next = !notificationsEnabled;
+                      setNotificationsEnabled(next);
+                      localStorage.setItem('familygrid_notifications', String(next));
+                      setBanner({ text: `Notifications ${next ? 'enabled' : 'disabled'}.`, isError: false });
+                    }}
+                  >
+                    <Text style={notificationsEnabled ? styles.primaryBtnText : styles.secondaryBtnText}>
+                      {notificationsEnabled ? 'Notifications: ON (click to disable)' : 'Notifications: OFF (click to enable)'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Default Measurement Unit</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                    {['cm', 'in', 'mm', 'kg', 'lb'].map((u) => (
+                      <Pressable
+                        key={u}
+                        style={[styles.secondaryBtn, measureUnit !== u && { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.deepNavy }]}
+                        onPress={() => {
+                          setMeasureUnit(u);
+                          localStorage.setItem('familygrid_default_unit', u);
+                          setBanner({ text: `Default unit set to ${u}.`, isError: false });
+                        }}
+                      >
+                        <Text style={styles.secondaryBtnText}>{u}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Theme</Text>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    {(['light', 'dark'] as const).map((mode) => (
+                      <Pressable
+                        key={mode}
+                        style={[themeMode === mode ? styles.primaryBtn : styles.secondaryBtn, { flex: 1 }]}
+                        onPress={() => {
+                          setThemeMode(mode);
+                          localStorage.setItem('familygrid_theme', mode);
+                          setBanner({ text: `Theme switched to ${mode}.`, isError: false });
+                        }}
+                      >
+                        <Text style={themeMode === mode ? styles.primaryBtnText : styles.secondaryBtnText}>
+                          {mode === 'light' ? 'Light (Cream)' : 'Dark (Deep Navy)'}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={[styles.card, { borderColor: colors.coral }]}>
+                  <Text style={[styles.cardTitle, { color: colors.coral }]}>Delete Account</Text>
+                  <Text style={styles.itemSub}>Permanently remove your account and all associated family data.</Text>
                   <Pressable style={styles.logoutBtn} onPress={handleDeleteAccount}>
                     <Text style={styles.logoutText}>Delete Account Permanently</Text>
                   </Pressable>
